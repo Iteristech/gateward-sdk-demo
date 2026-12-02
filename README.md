@@ -6,7 +6,7 @@ App runnable que ejercita **las dos mitades** de `@gateward/sdk` contra un Core 
   (`ready`), validación local del password contra la policy real, register (con auto-login
   si la app no exige verificación) / login / refresh / logout, perfil propio, change
   password, sesiones y `revokeAllSessions`, miembros y roles (`listMembers` /
-  `setMemberRole`, con refresh automático al cambiarte a vos mismo), cambio de email en
+  `setMemberRole`, con refresh automático al cambiarte a ti mismo), cambio de email en
   dos pasos (`changeEmail` → `verifyEmailChange`) y `deleteAccount`.
 - **Server-side** (`GatewardServer`, vía un plugin de Vite): `sendEvent` y `verifyToken`
   con la **API key** — que **nunca llega al browser** (vive solo en Node).
@@ -16,8 +16,11 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 
 > **Nota:** este demo consume el SDK por `file:../gateward-sdk`, o sea que
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
-> clonado al lado. Cuando `@gateward/sdk` esté publicado en npm, cambiá esa
-> línea de `package.json` por la versión y desaparece el requisito.
+> clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
+> tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
+> (última versión: v0.2.0, `gateward-sdk-0.2.0.tgz`). Este demo no usa el tarball:
+> compila el checkout hermano, así que ponlo en el tag que quieras probar
+> (`git -C ../gateward-sdk checkout v0.2.0`).
 
 ## Setup
 
@@ -31,7 +34,7 @@ git clone https://github.com/Iteristech/gateward-sdk-demo.git
 cd gateward-sdk-demo
 ```
 
-1. **Levantá el Core local** (repo `gateward-core`, sus pasos están en su README):
+1. **Levanta el Core local** (repo `gateward-core`, sus pasos están en su README):
    ```bash
    make run    # en una terminal: docker + migraciones + :8080
    make seed   # en otra: crea el admin dev y los datos de prueba (idempotente)
@@ -39,18 +42,18 @@ cd gateward-sdk-demo
    `make seed` imprime el `app_id`, una API key y un usuario final ya verificado (`user@gateward.local` /
    `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El `.env` del Core debe tener
    `CORS_ALLOWED_ORIGINS=http://localhost:5173` (el browser llama cross-origin).
-   Comprobá con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
+   Comprueba con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
 
-2. **Compilá el SDK e instalá el demo**, en este orden:
+2. **Compila el SDK e instala el demo**, en este orden:
    ```bash
    pnpm -C ../gateward-sdk install
    pnpm -C ../gateward-sdk build     # genera ../gateward-sdk/dist
    pnpm install                      # copia el SDK ya compilado a node_modules
    ```
    El orden importa: pnpm copia `file:../gateward-sdk` al instalar, no lo enlaza. Si instalaste el
-   demo antes de compilar el SDK, volvé a correr `pnpm install`.
+   demo antes de compilar el SDK, vuelve a correr `pnpm install`.
 
-3. **Llená el `.env`.** Lo más corto: copiá el bloque `.env` que imprimió `make seed` (tres líneas:
+3. **Llena el `.env`.** Lo más corto: copia el bloque `.env` que imprimió `make seed` (tres líneas:
    `VITE_GATEWARD_APP_ID`, `GATEWARD_APP_ID`, `GATEWARD_API_KEY`) sobre `cp .env.example .env`. La key sale
    con los scopes que usa el demo. Alternativa que hace lo mismo desde acá y crea una app nueva en cada corrida:
    ```bash
@@ -63,7 +66,7 @@ cd gateward-sdk-demo
    ```bash
    pnpm dev      # http://localhost:5173
    ```
-   Esperás `VITE v6... ready` y `Local: http://localhost:5173/`. Para comprobar el backend del demo:
+   Debes ver `VITE v6... ready` y `Local: http://localhost:5173/`. Para comprobar el backend del demo:
    ```bash
    curl -s localhost:5173/api/verify -H 'content-type: application/json' -d '{"token":"x"}'
    ```
@@ -74,12 +77,12 @@ cd gateward-sdk-demo
 | Si ves | Pasa porque | Arreglo |
 |---|---|---|
 | `sh: tsup: command not found` al compilar el SDK | faltó instalar las dependencias del SDK | `pnpm -C ../gateward-sdk install` y después `build` |
-| `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compilá el SDK y corré `pnpm install` otra vez |
-| `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pasalos como en el paso 3 |
+| `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compila el SDK y corre `pnpm install` otra vez |
+| `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pásalos como en el paso 3 |
 | `missing X-Gateward-App-Id header` (curl directo al Core) | los endpoints de usuario piden el header con el `app_id` | `-H "X-Gateward-App-Id: <app_id>"` |
 | `forbidden` (403) al hacer login tras registrar | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
-| `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usá el `sub` de un login de esta app |
-| `not found` en `/api/broadcast` | la lista no existe en el Core | creá la lista (ver "Acceso, listas y formulario") |
+| `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usa el `sub` de un login de esta app |
+| `not found` en `/api/broadcast` | la lista no existe en el Core | crea la lista (ver "Acceso, listas y formulario") |
 
 ## Qué ejercita
 
@@ -97,7 +100,7 @@ token muerto o un logout en otra pestaña aparecen igual.
 ## Flujo de prueba
 
 1. **register** → 202 (el Core exige verificar email antes de login).
-2. Marcá el usuario verificado (no hay SMTP local; el email es el mismo del register):
+2. Marca el usuario verificado (no hay SMTP local; el email es el mismo del register):
    ```bash
    pnpm verify-user demo@example.com
    ```
@@ -128,7 +131,7 @@ token muerto o un logout en otra pestaña aparecen igual.
   403 (así se ve en el log). El primer `app_admin` lo promueve un platform admin desde el
   dashboard; después ese admin puede promover a otros.
 - **change email** manda el token a la dirección **nueva**. Sin SMTP, el Core lo escribe en
-  su log como `email_change_token`; pegalo en el input y **verify email change** lo confirma.
+  su log como `email_change_token`; pégalo en el input y **verify email change** lo confirma.
   Confirmar revoca todas las sesiones: hay que volver a loguear con el email nuevo.
 - **delete account** es irreversible y pide el password. Da de baja la membership de esta app;
   la identidad se anonimiza solo si no queda en ninguna otra app del pool.
