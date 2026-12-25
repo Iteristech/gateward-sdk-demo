@@ -5,6 +5,7 @@ import {
   type GatewardAuth,
   type MySubscription,
   type PublicForm,
+  type WaitlistEntry,
 } from "@gateward/sdk";
 import { apiPost } from "./api.js";
 
@@ -77,6 +78,18 @@ function AccessCard({ auth, run, config, email, password }: Props) {
           return `${r.released.length} released${r.released[0] ? ` (${r.released[0].email})` : ""}`;
         })}>
           release 1 from the list (server)
+        </button>
+        <button onClick={() => run("listWaitlist (server)", async () => {
+          const r = await apiPost<{ entries: WaitlistEntry[]; newest: WaitlistEntry | null }>("/api/waitlist", { sinceMinutes: 60 });
+          return `${r.entries.length} changed in the last hour${r.newest ? `; ${r.newest.email} is ${r.newest.status}` : ""}`;
+        })}>
+          list changes (server)
+        </button>
+        <button onClick={() => run("exportWaitlist (server)", async () => {
+          const { csv } = await apiPost<{ csv: string }>("/api/export-waitlist", {});
+          return `${csv.trim().split("\n").length - 1} row(s) of CSV`;
+        })}>
+          export CSV (server)
         </button>
       </div>
     </section>
