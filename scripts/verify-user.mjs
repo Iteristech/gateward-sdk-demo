@@ -3,7 +3,7 @@
 // Postgres so the demo login works. NOT for any real environment.
 //
 // Usage: pnpm verify-user demo@example.com
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const email = process.argv[2];
 if (!email) {
@@ -12,16 +12,19 @@ if (!email) {
 }
 
 const container = process.env.PG_CONTAINER || "gateward-core-postgres-1";
-const sql = `UPDATE users SET account_status='active', email_verified_at=now() WHERE email='${email}'`;
+const user = process.env.PG_USER || "gateward";
+const database = process.env.PG_DATABASE || "gateward";
+const sql = "UPDATE users SET account_status='active', email_verified_at=now() WHERE email = :'email';";
 
 try {
-  const out = execSync(
-    `docker exec -e PGPASSWORD=gateward ${container} psql -U gateward -d gateward -c "${sql}"`,
-    { encoding: "utf8" },
+  const out = execFileSync(
+    "docker",
+    ["exec", "-i", container, "psql", "-U", user, "-d", database, "-v", `email=${email}`],
+    { encoding: "utf8", input: sql },
   );
   console.log(out.trim());
   if (/UPDATE 0/.test(out)) {
-    console.error(`✗ no existe ${email}: hacé register primero`);
+    console.error(`✗ no existe ${email}: haz register primero`);
     process.exit(1);
   }
   console.log(`✓ ${email} marked active + verified`);

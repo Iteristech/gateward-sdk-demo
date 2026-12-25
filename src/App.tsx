@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   GatewardAuth,
   GatewardError,
+  MfaRequiredError,
   decodeClaims,
   type AppConfig,
   type AppEnvironment,
@@ -11,6 +12,7 @@ import {
   type SessionSummary,
 } from "@gateward/sdk";
 import { Access } from "./Access.js";
+import { SecondFactor } from "./SecondFactor.js";
 import { apiPost } from "./api.js";
 
 const BASE_URL = import.meta.env.VITE_GATEWARD_URL ?? "http://localhost:8080";
@@ -43,6 +45,8 @@ export function App() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [members, setMembers] = useState<MembershipResponse[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
+  const [challenge, setChallenge] = useState<MfaRequiredError | null>(null);
+  const [newPassword, setNewPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
   const [log, setLog] = useState<LogLine[]>([]);
@@ -57,7 +61,7 @@ export function App() {
     } catch (err) {
       const detail =
         err instanceof GatewardError
-          ? `${err.status} ${JSON.stringify(err.body)}`
+          ? `${err.status} ${err.body === undefined ? err.message : JSON.stringify(err.body)}`
           : String(err);
       say(false, `${label} failed — ${detail}`);
     }
@@ -94,6 +98,19 @@ export function App() {
     const token = await auth.getAccessToken();
     setClaims(decodeClaims(token));
     return token;
+  };
+
+  // The password was right but there is no session yet: a second factor is owed.
+  const login = async () => {
+    try {
+      await auth.login(email, password);
+    } catch (err) {
+      if (!(err instanceof MfaRequiredError)) throw err;
+      setChallenge(err);
+      return err.enrolled ? "now the code, in Second factor" : "the app asks for a second factor: set it up below";
+    }
+    await refreshClaims();
+    return "tokens stored";
   };
 
   return (
@@ -134,7 +151,7 @@ export function App() {
           })}>
             register
           </button>
-          <button onClick={() => run("login", async () => { await auth.login(email, password); await refreshClaims(); return "tokens stored"; })}>
+          <button onClick={() => run("login", login)}>
             login
           </button>
           <button onClick={() => run("refresh", async () => { await auth.refresh(); await refreshClaims(); return "rotated"; })}>
@@ -154,9 +171,6 @@ export function App() {
           <button onClick={() => run("updateProfile", async () => { const u = await auth.updateProfile({ display_name: "Demo User", updated_at: new Date().toISOString() }); setUser(u); return JSON.stringify(u.metadata); })}>
             update profile
           </button>
-          <button onClick={() => run("changePassword", async () => { await auth.changePassword(password, password); return "same password re-set; other sessions revoked"; })}>
-            change password
-          </button>
           <button onClick={() => run("revokeAllSessions", async () => { const n = await auth.revokeAllSessions(); setSessions([]); return `${n} revoked (this one kept)`; })}>
             revoke others
           </button>
@@ -170,6 +184,12 @@ export function App() {
           </button>
           <button onClick={() => run("setMemberRole → member (self)", async () => { const me = user ?? (await auth.getUser()); const m = await auth.setMemberRole(me.user_id, "member"); await refreshClaims(); return `${m.role} (409 if I'm the last app_admin)`; })}>
             demote me
+          </button>
+        </div>
+        <div className="row wrap">
+          <input value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="new password" />
+          <button onClick={() => run("changePassword", async () => { await auth.changePassword(password, newPassword); setPassword(newPassword); return "changed; other sessions revoked, this one kept"; })}>
+            change password
           </button>
         </div>
         <div className="row wrap">
@@ -200,6 +220,14 @@ export function App() {
           </button>
         </div>
       </section>
+
+      <SecondFactor
+        auth={auth}
+        run={run}
+        password={password}
+        challenge={challenge}
+        onSignedIn={() => { setChallenge(null); return refreshClaims(); }}
+      />
 
       <Access auth={auth} run={run} config={config} email={email} password={password} />
 
