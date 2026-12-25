@@ -34,7 +34,10 @@ export function gatewardApi(opts: GatewardApiOptions): Plugin {
             return json(res, 202, { ok: true });
           }
           if (req.url === "/api/verify" && req.method === "POST") {
-            const claims = await server.verifyToken(body.token, opts.appId);
+            const claims = await server.verifyToken(body.token, {
+              audience: opts.appId,
+              requireMfa: body.requireMfa === true,
+            });
             return json(res, 200, { claims });
           }
           if (req.url === "/api/members" && req.method === "POST") {
@@ -69,6 +72,18 @@ export function gatewardApi(opts: GatewardApiOptions): Plugin {
             });
             return json(res, 200, { released });
           }
+          if (req.url === "/api/waitlist" && req.method === "POST") {
+            const updatedSince = body.sinceMinutes
+              ? new Date(Date.now() - body.sinceMinutes * 60_000)
+              : undefined;
+            const entries = await server.listWaitlist(opts.appId ?? "", { updatedSince, limit: 20 });
+            // The same row again, asked for by id: what a webhook handler does.
+            const newest = entries[0] ? await server.getWaitlistEntry(opts.appId ?? "", entries[0].id) : null;
+            return json(res, 200, { entries, newest });
+          }
+          if (req.url === "/api/export-waitlist" && req.method === "POST") {
+            return json(res, 200, { csv: await server.exportWaitlist(opts.appId ?? "") });
+          }
           if (req.url === "/api/broadcast" && req.method === "POST") {
             // LIST-001: needs notifications:send.
             const queued = await server.broadcast(opts.appId ?? "", body.list, {
@@ -87,7 +102,7 @@ export function gatewardApi(opts: GatewardApiOptions): Plugin {
           }
           return next();
         } catch (err) {
-          const status = err instanceof GatewardError ? err.status || 500 : 500;
+          const status = err instanceof GatewardError ? err.status || 500 : isBadToken(err) ? 401 : 500;
           const detail =
             err instanceof GatewardError ? err.body : String(err);
           return json(res, status, { error: detail });
@@ -95,6 +110,13 @@ export function gatewardApi(opts: GatewardApiOptions): Plugin {
       });
     },
   };
+}
+
+/** A token that is not good is the caller's problem; keys that cannot be
+ *  fetched are not, and stay a 500. */
+function isBadToken(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === "string" && /^ERR_(JWT|JWS|JWKS_NO_MATCHING_KEY)/.test(code);
 }
 
 function readJson(req: IncomingMessage): Promise<any> {

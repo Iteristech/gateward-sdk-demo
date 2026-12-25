@@ -4,22 +4,18 @@
 
 ## Priority 1
 
-### DEMO-003: Verificar el demo contra un Core local `added: 2026-10-15`
-Onboarding: si
+### DEMO-007: Añadir una LICENSE `added: 2026-12-01`
+Onboarding: no
 
-Verificado el 2026-10-16 por curl desde un clon limpio (detalle en [DEVELOPMENT.md](./DEVELOPMENT.md#verificación)): setup, `pnpm provision`, `pnpm dev`, register/login y las rutas `/api/*` salvo las de abajo. Falta la parte de navegador.
+El repo es público y no tiene archivo de licencia (verificado el 2026-12-01). El SDK es MIT. La licencia es una decisión legal del dueño del repo: esta tarea no la elige.
 
-Pasos pendientes:
-- [ ] Recorrer el "Flujo de prueba" del README en un navegador, botón por botón
-- [ ] Probar cambio de email (token en el log del Core) y borrado de cuenta
-- [ ] Probar las tarjetas Access, Mailing list y Contact form (con lista y formulario creados en el Core) y `/api/set-role`
-- [ ] Probar `make bootstrap-admin` desde cero con el Core
+- [ ] El dueño decide la licencia (el SDK usa MIT)
+- [ ] Añadir `LICENSE` en la raíz, permitirlo en `.doctos.yml` (`root_allowed`) y enlazarla desde el README
 
-Hecho cuando: cada botón del README responde como describe (o queda abierta una tarea por cada discrepancia, con el paso que falla) y se quita lo "no verificado" de [DEVELOPMENT.md](./DEVELOPMENT.md).
+Hecho cuando: el repo tiene el `LICENSE` que decidió el dueño y el README lo menciona.
 
 ## Priority 2
 
 ### DEMO-004: Chequeos y dependencias `added: 2026-10-15`
 - [ ] Decidir si hace falta lint o tests; hoy el gate es solo `tsc --noEmit && vite build` (`package.json`, workflow de CI)
-- [ ] `scripts/verify-user.mjs` toma el contenedor de `PG_CONTAINER` (por defecto `gateward-core-postgres-1`) pero tiene fijos usuario, base y password de Postgres; parametrizar o documentarlo en README y escapar el email del SQL
-- [ ] Cuando `@gateward/sdk` se publique en npm, cambiar `file:../gateward-sdk` por la versión y quitar el checkout hermano de `.github/workflows/strongback-ci.yml`
+- [ ] Cuando `@gateward/sdk` se publique en npm, cambiar `file:../gateward-sdk` por la versión y quitar el checkout hermano de `.github/workflows/strongback-ci.yml`. Hoy no hay fecha: npm devolvió 404 el 2026-11-25 y el 2026-12-01, y el SDK se distribuye como tarball de GitHub Release (v0.3.0). Alternativa sin esperar a npm: instalar el tarball de la Release por URL en lugar del checkout hermano (no verificado)
