@@ -17,7 +17,7 @@ Ejecutado el 2026-12-24 con `pnpm build` y el SDK 0.3.0: pasó. El CI no fija ve
 ## Verificación
 Recorrido el 2026-12-24 en Chromium, botón por botón, contra un Core 0.3.0 local que mandaba correo a un receptor de prueba, con el SDK 0.3.0 (Node 26.0.0, pnpm 10):
 - Verificado: registro, login, refresh, sesiones, perfil, contraseña, cambio de correo y borrado de cuenta; roles (403 de miembro, 409 del último `app_admin`); segundo factor completo, con política `optional` y `required`; lista de espera, invitaciones y exportación; listas de correo, difusión y baja por token; formulario de contacto con error por campo.
-- **No verificado:** `make seed` y `make bootstrap-admin` del Core tal como los describe el README, y el setup desde un clon limpio con el SDK 0.3.0 (el último fue el 2026-10-16).
+- Verificado el mismo día el camino de quien llega: `make run`, `make seed` y `make bootstrap-admin` en el Core; clon limpio de SDK y demo, compilar, `pnpm provision` y `pnpm dev`.
 
 ## Ramas y PR
 - Una rama por cambio, PR a `main`, CI verde y squash-merge.

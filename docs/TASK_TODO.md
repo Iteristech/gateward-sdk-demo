@@ -4,17 +4,6 @@
 
 ## Priority 1
 
-### DEMO-003: Repetir el setup desde un clon limpio `added: 2026-10-15`
-Onboarding: si
-
-Los botones ya se recorrieron en un navegador ([2612.md](./TASK_COMPLETED/2612.md)). Falta el camino de quien llega por primera vez.
-
-- [ ] Probar `make bootstrap-admin` desde cero con el Core (el target existe en el Makefile del Core; no se ejecutó)
-- [ ] Probar `make seed` del Core tal como lo describe el README (no se ejecutó)
-- [ ] Setup completo desde un clon limpio con el SDK 0.3.0
-
-Hecho cuando: una persona llega de `git clone` a un login sin salirse del README, y se quita lo "no verificado" de [DEVELOPMENT.md](./DEVELOPMENT.md).
-
 ### DEMO-007: Añadir una LICENSE `added: 2026-12-01`
 Onboarding: no
 
