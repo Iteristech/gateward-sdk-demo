@@ -6,8 +6,9 @@ App runnable que ejercita **las dos mitades** de `@gateward/sdk` contra un Core 
   (`ready`), validación local del password contra la policy real, register (con auto-login
   si la app no exige verificación) / login / refresh / logout, perfil propio, change
   password, sesiones y `revokeAllSessions`, miembros y roles (`listMembers` /
-  `setMemberRole`, con refresh automático al cambiarte a vos mismo), cambio de email en
-  dos pasos (`changeEmail` → `verifyEmailChange`) y `deleteAccount`.
+  `setMemberRole`, con refresh automático al cambiarte a ti mismo), cambio de email en
+  dos pasos (`changeEmail` → `verifyEmailChange`), segundo factor (`enrollMfa`,
+  `verifyMfa`, códigos de recuperación) y `deleteAccount`.
 - **Server-side** (`GatewardServer`, vía un plugin de Vite): `sendEvent` y `verifyToken`
   con la **API key** — que **nunca llega al browser** (vive solo en Node).
 
@@ -16,8 +17,11 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 
 > **Nota:** este demo consume el SDK por `file:../gateward-sdk`, o sea que
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
-> clonado al lado. Cuando `@gateward/sdk` esté publicado en npm, cambiá esa
-> línea de `package.json` por la versión y desaparece el requisito.
+> clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
+> tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
+> (última versión: v0.3.0, `gateward-sdk-0.3.0.tgz`). Este demo no usa el tarball:
+> compila el checkout hermano, así que ponlo en el tag que quieras probar
+> (`git -C ../gateward-sdk checkout v0.3.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
 
 ## Setup
 
@@ -31,7 +35,7 @@ git clone https://github.com/Iteristech/gateward-sdk-demo.git
 cd gateward-sdk-demo
 ```
 
-1. **Levantá el Core local** (repo `gateward-core`, sus pasos están en su README):
+1. **Levanta el Core local** (repo `gateward-core`, sus pasos están en su README):
    ```bash
    make run    # en una terminal: docker + migraciones + :8080
    make seed   # en otra: crea el admin dev y los datos de prueba (idempotente)
@@ -39,57 +43,58 @@ cd gateward-sdk-demo
    `make seed` imprime el `app_id`, una API key y un usuario final ya verificado (`user@gateward.local` /
    `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El `.env` del Core debe tener
    `CORS_ALLOWED_ORIGINS=http://localhost:5173` (el browser llama cross-origin).
-   Comprobá con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
+   Comprueba con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
 
-2. **Compilá el SDK e instalá el demo**, en este orden:
+2. **Compila el SDK e instala el demo**, en este orden:
    ```bash
    pnpm -C ../gateward-sdk install
    pnpm -C ../gateward-sdk build     # genera ../gateward-sdk/dist
    pnpm install                      # copia el SDK ya compilado a node_modules
    ```
    El orden importa: pnpm copia `file:../gateward-sdk` al instalar, no lo enlaza. Si instalaste el
-   demo antes de compilar el SDK, volvé a correr `pnpm install`.
+   demo antes de compilar el SDK, vuelve a correr `pnpm install`.
 
-3. **Llená el `.env`.** Lo más corto: copiá el bloque `.env` que imprimió `make seed` (tres líneas:
+3. **Llena el `.env`.** Lo más corto: copia el bloque `.env` que imprimió `make seed` (tres líneas:
    `VITE_GATEWARD_APP_ID`, `GATEWARD_APP_ID`, `GATEWARD_API_KEY`) sobre `cp .env.example .env`. La key sale
-   con los scopes que usa el demo. Alternativa que hace lo mismo desde acá y crea una app nueva en cada corrida:
+   con los scopes que usa el demo. Alternativa que hace lo mismo desde aquí y crea una app nueva en cada corrida:
    ```bash
    PLATFORM_EMAIL=dev@gateward.local PLATFORM_PASSWORD='Dev-pass-123!' pnpm provision
    ```
    Salida esperada: `app <uuid> lista; .env actualizado (la key no se vuelve a mostrar)`. A mano (Swagger en
    `/swagger-ui`, o `curl`) el camino es platform-login, ecosystem, pool, app y `POST /v1/admin/api-keys`.
 
-4. **Corré:**
+4. **Corre el demo:**
    ```bash
    pnpm dev      # http://localhost:5173
    ```
-   Esperás `VITE v6... ready` y `Local: http://localhost:5173/`. Para comprobar el backend del demo:
+   Debes ver `VITE v6... ready` y `Local: http://localhost:5173/`. Para comprobar el backend del demo:
    ```bash
    curl -s localhost:5173/api/verify -H 'content-type: application/json' -d '{"token":"x"}'
    ```
-   Responde 500 con `JWSInvalid`: la ruta existe y el plugin cargó (con un token real da 200 y los `claims`).
+   Responde 401 con `JWSInvalid`: la ruta existe y el plugin cargó (con un token real da 200 y los `claims`).
 
 ### Errores comunes (vistos en una instalación limpia)
 
 | Si ves | Pasa porque | Arreglo |
 |---|---|---|
 | `sh: tsup: command not found` al compilar el SDK | faltó instalar las dependencias del SDK | `pnpm -C ../gateward-sdk install` y después `build` |
-| `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compilá el SDK y corré `pnpm install` otra vez |
-| `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pasalos como en el paso 3 |
+| `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compila el SDK y corre `pnpm install` otra vez |
+| `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pásalos como en el paso 3 |
 | `missing X-Gateward-App-Id header` (curl directo al Core) | los endpoints de usuario piden el header con el `app_id` | `-H "X-Gateward-App-Id: <app_id>"` |
 | `forbidden` (403) al hacer login tras registrar | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
-| `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usá el `sub` de un login de esta app |
-| `not found` en `/api/broadcast` | la lista no existe en el Core | creá la lista (ver "Acceso, listas y formulario") |
+| `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usa el `sub` de un login de esta app |
+| `not found` en `/api/broadcast` | la lista no existe en el Core | crea la lista (ver "Acceso, listas y formulario") |
 
 ## Qué ejercita
 
 | Browser (`GatewardAuth`) | Server (`GatewardServer`, API key) |
 |---|---|
-| register (detecta auto-login), login, refresh, logout | `verifyToken` vía JWKS |
+| register (detecta auto-login), login, refresh, logout | `verifyToken` vía JWKS, también con `requireMfa` |
 | `getUser`, `updateProfile`, `changePassword` | `sendEvent` |
 | `listSessions`, `revokeAllSessions` | `updateUserMetadata` |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
-| Tarjetas Access, Mailing list, Contact form (ver abajo) | `createInvitations`, `releaseWaitlist`, `broadcast` |
+| `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
+| Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
 
 El log muestra los eventos de sesión aunque no los dispare un botón: un refresh
 token muerto o un logout en otra pestaña aparecen igual.
@@ -97,7 +102,7 @@ token muerto o un logout en otra pestaña aparecen igual.
 ## Flujo de prueba
 
 1. **register** → 202 (el Core exige verificar email antes de login).
-2. Marcá el usuario verificado (no hay SMTP local; el email es el mismo del register):
+2. Marca el usuario verificado (no hay SMTP local; el email es el mismo del register):
    ```bash
    pnpm verify-user demo@example.com
    ```
@@ -113,10 +118,11 @@ token muerto o un logout en otra pestaña aparecen igual.
 
 - `src/App.tsx` — UI + uso de `GatewardAuth` (browser).
 - `src/Access.tsx` — tarjetas Access, Mailing list y Contact form.
+- `src/SecondFactor.tsx` — tarjeta Second factor.
 - `src/api.ts` — cliente de las rutas `/api/*` del propio demo.
-- `server/plugin.ts` — plugin de Vite con `GatewardServer`: `/api/send-event`, `/api/verify`, `/api/members`, `/api/set-role`, `/api/set-metadata`, `/api/invite`, `/api/release-waitlist` y `/api/broadcast`.
+- `server/plugin.ts` — plugin de Vite con `GatewardServer`: `/api/send-event`, `/api/verify`, `/api/members`, `/api/set-role`, `/api/set-metadata`, `/api/invite`, `/api/release-waitlist`, `/api/waitlist`, `/api/export-waitlist` y `/api/broadcast`. Un token que no sirve responde 401.
 - `vite.config.ts` — separa env de browser (`VITE_*`) del de servidor (API key).
-- `scripts/verify-user.mjs` — helper dev para marcar un usuario verificado.
+- `scripts/verify-user.mjs` — helper dev para marcar un usuario verificado. El contenedor, el usuario y la base se cambian con `PG_CONTAINER`, `PG_USER` y `PG_DATABASE`.
 - `scripts/provision.mjs` — helper dev (`pnpm provision`): crea ecosystem, pool, app y API key en un Core local y llena el `.env`.
 
 ## Lo que cada botón espera que sepas
@@ -127,11 +133,24 @@ token muerto o un logout en otra pestaña aparecen igual.
 - **list members / make me app_admin** necesitan `app:user_manage`. Un miembro normal recibe
   403 (así se ve en el log). El primer `app_admin` lo promueve un platform admin desde el
   dashboard; después ese admin puede promover a otros.
+- **change password** pide una contraseña distinta a la actual: escríbela en "new password".
 - **change email** manda el token a la dirección **nueva**. Sin SMTP, el Core lo escribe en
-  su log como `email_change_token`; pegalo en el input y **verify email change** lo confirma.
+  su log como `email_change_token`; pégalo en el input y **verify email change** lo confirma.
   Confirmar revoca todas las sesiones: hay que volver a loguear con el email nuevo.
 - **delete account** es irreversible y pide el password. Da de baja la membership de esta app;
-  la identidad se anonimiza solo si no queda en ninguna otra app del pool.
+  la identidad se anonimiza solo si no queda en ninguna otra app del pool. El último `app_admin` recibe
+  409: antes hay que nombrar a otra persona.
+
+## Segundo factor
+
+La app tiene que permitirlo: `mfa_policy` en `optional` o `required`, desde el dashboard o con `PATCH /v1/apps/{id}`.
+
+1. **set up** muestra la clave para la app de autenticación. Un producto real dibuja un QR con `otpauth_uri`.
+2. Con el código de seis dígitos, **confirm** lo activa y enseña los códigos de recuperación una sola vez.
+3. En el siguiente **login**, el SDK lanza `MfaRequiredError`; escribe el código y **finish sign-in** termina de entrar.
+4. **is this session MFA? (server)** lo comprueba en el backend con `requireMfa`: es lo que protege una ruta delicada.
+
+Con `required`, quien aún no lo tiene lo activa a mitad del login, y **turn off** responde 403.
 
 ## Acceso, listas y formulario de contacto
 
@@ -140,7 +159,7 @@ Tres tarjetas ejercitan lo que el SDK trae para acceso controlado; la interfaz e
 
 | Tarjeta | Qué hace | Prepara en el Core |
 |---|---|---|
-| **Access** | muestra `registration_mode`; registra con un código (`inviteToken`); entra y confirma la lista de espera; "invite this email" y "release 1" desde el servidor | `PATCH /v1/apps/{id}` con `registration_mode`; la API key con `invitations:write` y `waitlist:manage` |
+| **Access** | muestra `registration_mode`; registra con un código (`inviteToken`); entra y confirma la lista de espera; "invite this email", "release 1", "list changes" y "export CSV" desde el servidor | `PATCH /v1/apps/{id}` con `registration_mode`; la API key con `invitations:write` y `waitlist:manage` |
 | **Mailing list** | suscribe y confirma, baja por token, preferencias del usuario con sesión y difusión desde el servidor | una lista (`POST /v1/apps/{id}/lists`); la key con `notifications:send` |
 | **Contact form** | `getForm` y dibuja los campos que describe, `submitForm` con campo trampa y hora de muestra, y los errores por campo de `GatewardError.fieldErrors` | un formulario (`PUT /v1/apps/{id}/forms/contact`) |
 
