@@ -19,9 +19,9 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.3.0, `gateward-sdk-0.3.0.tgz`). Este demo no usa el tarball:
+> (última versión: v0.3.1, `gateward-sdk-0.3.1.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.3.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
+> (`git -C ../gateward-sdk checkout v0.3.1`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
 
 ## Setup
 
@@ -81,7 +81,7 @@ cd gateward-sdk-demo
 | `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compila el SDK y corre `pnpm install` otra vez |
 | `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pásalos como en el paso 3 |
 | `missing X-Gateward-App-Id header` (curl directo al Core) | los endpoints de usuario piden el header con el `app_id` | `-H "X-Gateward-App-Id: <app_id>"` |
-| `forbidden` (403) al hacer login tras registrar | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
+| `email not verified` (403) al hacer login tras registrar; `forbidden` antes del Core 0.5.0 | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
 | `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usa el `sub` de un login de esta app |
 | `not found` en `/api/broadcast` | la lista no existe en el Core | crea la lista (ver "Acceso, listas y formulario") |
 
