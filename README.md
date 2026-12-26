@@ -19,9 +19,9 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.3.0, `gateward-sdk-0.3.0.tgz`). Este demo no usa el tarball:
+> (última versión: v0.5.0, `gateward-sdk-0.5.0.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.3.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
+> (`git -C ../gateward-sdk checkout v0.5.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0.
 
 ## Setup
 
@@ -41,8 +41,8 @@ cd gateward-sdk-demo
    make seed   # en otra: crea el admin dev y los datos de prueba (idempotente)
    ```
    `make seed` imprime el `app_id`, una API key y un usuario final ya verificado (`user@gateward.local` /
-   `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El `.env` del Core debe tener
-   `CORS_ALLOWED_ORIGINS=http://localhost:5173` (el browser llama cross-origin).
+   `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El origen
+   `http://localhost:5173` ya queda permitido en la app; no hay que tocar el `.env` del Core.
    Comprueba con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
 
 2. **Compila el SDK e instala el demo**, en este orden:
@@ -81,7 +81,7 @@ cd gateward-sdk-demo
 | `Failed to resolve entry for package "@gateward/sdk"` en `pnpm dev` | el demo se instaló antes de compilar el SDK | compila el SDK y corre `pnpm install` otra vez |
 | `faltan PLATFORM_EMAIL y PLATFORM_PASSWORD` | el script necesita el platform_admin del Core | pásalos como en el paso 3 |
 | `missing X-Gateward-App-Id header` (curl directo al Core) | los endpoints de usuario piden el header con el `app_id` | `-H "X-Gateward-App-Id: <app_id>"` |
-| `forbidden` (403) al hacer login tras registrar | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
+| `email not verified` (403) al hacer login tras registrar; `forbidden` antes del Core 0.5.0 | el usuario no está verificado | `pnpm verify-user <email>` (o `make verify-user EMAIL=<email>` en el Core) |
 | `user_id does not belong to the caller's identity pool` en `/api/send-event` | el `userId` no es de un usuario de esta app | usa el `sub` de un login de esta app |
 | `not found` en `/api/broadcast` | la lista no existe en el Core | crea la lista (ver "Acceso, listas y formulario") |
 
@@ -91,7 +91,8 @@ cd gateward-sdk-demo
 |---|---|
 | register (detecta auto-login), login, refresh, logout | `verifyToken` vía JWKS, también con `requireMfa` |
 | `getUser`, `updateProfile`, `changePassword` | `sendEvent` |
-| `listSessions`, `revokeAllSessions` | `updateUserMetadata` |
+| `listSessions`, `revokeAllSessions`, `listMyApps` | `updateUserMetadata` |
+| `onCaptcha` con `turnstile()` | |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
 | `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
 | Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
@@ -151,6 +152,14 @@ La app tiene que permitirlo: `mfa_policy` en `optional` o `required`, desde el d
 4. **is this session MFA? (server)** lo comprueba en el backend con `requireMfa`: es lo que protege una ruta delicada.
 
 Con `required`, quien aún no lo tiene lo activa a mitad del login, y **turn off** responde 403.
+
+## Reto contra bots
+
+Si la app lo tiene encendido, el Core lo pide y el widget de Cloudflare aparece solo en la tarjeta de arriba (`#captcha`): la llamada
+espera a que se resuelva y sigue. Es una línea, `onCaptcha: turnstile("#captcha")` en `src/App.tsx`, y sirve para todos los botones.
+
+Para verlo en local, en la pestaña *Captcha* de la app en el dashboard usa las
+[llaves de prueba de Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). Pide SDK 0.4.0 y Core 0.9.0.
 
 ## Acceso, listas y formulario de contacto
 
