@@ -4,6 +4,7 @@ import {
   GatewardError,
   MfaRequiredError,
   decodeClaims,
+  turnstile,
   type AppConfig,
   type AppEnvironment,
   type GatewardClaims,
@@ -33,6 +34,8 @@ export function App() {
       new GatewardAuth({
         baseUrl: BASE_URL,
         appId: APP_ID,
+        // Drawn only when the Core asks for it; the call then goes on by itself.
+        onCaptcha: turnstile("#captcha"),
         ...(EXPECT_ENV ? { expectEnvironment: EXPECT_ENV } : {}),
       }),
     [],
@@ -138,6 +141,7 @@ export function App() {
             placeholder="password"
           />
         </div>
+        <div id="captcha" />
         <div className="row wrap">
           <button onClick={() => run("register", async () => {
             // Same rules the Core applies, checked locally first (no round-trip).
@@ -159,6 +163,9 @@ export function App() {
           </button>
           <button onClick={() => run("listSessions", async () => { const s = await auth.listSessions(); setSessions(s); return `${s.length} session(s)`; })}>
             sessions
+          </button>
+          <button onClick={() => run("listMyApps", async () => { const apps = await auth.listMyApps(); return apps.map((a) => `${a.name}${a.is_current ? " (this one)" : ""}`).join(", "); })}>
+            my apps
           </button>
           <button onClick={() => run("logout", async () => { await auth.logout(); return "cleared"; })}>
             logout
