@@ -164,6 +164,9 @@ export function App() {
           <button onClick={() => run("listSessions", async () => { const s = await auth.listSessions(); setSessions(s); return `${s.length} session(s)`; })}>
             sessions
           </button>
+          <button onClick={() => run("listMyApps", async () => { const apps = await auth.listMyApps(); return apps.map((a) => `${a.name}${a.is_current ? " (this one)" : ""}`).join(", "); })}>
+            my apps
+          </button>
           <button onClick={() => run("logout", async () => { await auth.logout(); return "cleared"; })}>
             logout
           </button>
