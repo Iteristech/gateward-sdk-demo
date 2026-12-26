@@ -21,7 +21,7 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
 > (última versión: v0.5.1, `gateward-sdk-0.5.1.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.5.1`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.1 y Core 0.11.0.
+> (`git -C ../gateward-sdk checkout v0.5.1`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0.
 
 ## Setup
 
