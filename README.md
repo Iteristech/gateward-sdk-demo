@@ -92,6 +92,7 @@ cd gateward-sdk-demo
 | register (detecta auto-login), login, refresh, logout | `verifyToken` vía JWKS, también con `requireMfa` |
 | `getUser`, `updateProfile`, `changePassword` | `sendEvent` |
 | `listSessions`, `revokeAllSessions` | `updateUserMetadata` |
+| `onCaptcha` con `turnstile()` | |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
 | `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
 | Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
@@ -151,6 +152,14 @@ La app tiene que permitirlo: `mfa_policy` en `optional` o `required`, desde el d
 4. **is this session MFA? (server)** lo comprueba en el backend con `requireMfa`: es lo que protege una ruta delicada.
 
 Con `required`, quien aún no lo tiene lo activa a mitad del login, y **turn off** responde 403.
+
+## Reto contra bots
+
+Si la app lo tiene encendido, el Core lo pide y el widget de Cloudflare aparece solo en la tarjeta de arriba (`#captcha`): la llamada
+espera a que se resuelva y sigue. Es una línea, `onCaptcha: turnstile("#captcha")` en `src/App.tsx`, y sirve para todos los botones.
+
+Para verlo en local, en la pestaña *Captcha* de la app en el dashboard usa las
+[llaves de prueba de Cloudflare](https://developers.cloudflare.com/turnstile/troubleshooting/testing/). Pide SDK 0.4.0 y Core 0.9.0.
 
 ## Acceso, listas y formulario de contacto
 
