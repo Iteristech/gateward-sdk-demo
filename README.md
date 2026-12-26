@@ -19,9 +19,9 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.3.1, `gateward-sdk-0.3.1.tgz`). Este demo no usa el tarball:
+> (última versión: v0.4.0, `gateward-sdk-0.4.0.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.3.1`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
+> (`git -C ../gateward-sdk checkout v0.4.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores.
 
 ## Setup
 
@@ -41,8 +41,8 @@ cd gateward-sdk-demo
    make seed   # en otra: crea el admin dev y los datos de prueba (idempotente)
    ```
    `make seed` imprime el `app_id`, una API key y un usuario final ya verificado (`user@gateward.local` /
-   `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El `.env` del Core debe tener
-   `CORS_ALLOWED_ORIGINS=http://localhost:5173` (el browser llama cross-origin).
+   `User-pass-123!`), y el bloque `.env` listo para pegar en el paso 3. El origen
+   `http://localhost:5173` ya queda permitido en la app; no hay que tocar el `.env` del Core.
    Comprueba con `curl localhost:8080/health/ready`: tiene que decir `"db":"ok","redis":"ok"`.
 
 2. **Compila el SDK e instala el demo**, en este orden:
