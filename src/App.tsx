@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   GatewardAuth,
   GatewardError,
+  EmailCodeRequiredError,
   MfaRequiredError,
   decodeClaims,
   turnstile,
@@ -49,6 +50,8 @@ export function App() {
   const [members, setMembers] = useState<MembershipResponse[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [challenge, setChallenge] = useState<MfaRequiredError | null>(null);
+  const [mailed, setMailed] = useState<EmailCodeRequiredError | null>(null);
+  const [mailedCode, setMailedCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
@@ -103,15 +106,22 @@ export function App() {
     return token;
   };
 
-  // The password was right but there is no session yet: a second factor is owed.
-  const login = async () => {
+  // The password was right but there is no session yet: something else is owed.
+  const enter = async (step: () => Promise<unknown>) => {
     try {
-      await auth.login(email, password);
+      await step();
     } catch (err) {
+      if (err instanceof EmailCodeRequiredError) {
+        setMailed(err);
+        return "this sign-in looks unusual: write the code we mailed you";
+      }
       if (!(err instanceof MfaRequiredError)) throw err;
+      setMailed(null);
       setChallenge(err);
       return err.enrolled ? "now the code, in Second factor" : "the app asks for a second factor: set it up below";
     }
+    setMailed(null);
+    setMailedCode("");
     await refreshClaims();
     return "tokens stored";
   };
@@ -155,7 +165,7 @@ export function App() {
           })}>
             register
           </button>
-          <button onClick={() => run("login", login)}>
+          <button onClick={() => run("login", () => enter(() => auth.login(email, password)))}>
             login
           </button>
           <button onClick={() => run("refresh", async () => { await auth.refresh(); await refreshClaims(); return "rotated"; })}>
@@ -227,6 +237,22 @@ export function App() {
           </button>
         </div>
       </section>
+
+      {mailed && (
+        <section className="card">
+          <h2>Code by email · this sign-in is waiting for it</h2>
+          <p className="sub">
+            The app asks for it (<code>confirm_risky_sign_in</code>) when a sign-in does not look like its owner. It lasts 10 minutes.
+          </p>
+          <div className="row wrap">
+            <input value={mailedCode} onChange={(e) => setMailedCode(e.target.value)} placeholder="6 digits" autoComplete="one-time-code" inputMode="numeric" />
+            <button onClick={() => run("confirmLogin", () => enter(() => auth.confirmLogin(mailed.confirmToken, mailedCode)))}>
+              finish sign-in
+            </button>
+            <button onClick={() => { setMailed(null); setMailedCode(""); }}>back</button>
+          </div>
+        </section>
+      )}
 
       <SecondFactor
         auth={auth}
