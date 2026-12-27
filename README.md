@@ -19,9 +19,9 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.6.0, `gateward-sdk-0.6.0.tgz`). Este demo no usa el tarball:
+> (última versión: v0.7.0, `gateward-sdk-0.7.0.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.6.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0.
+> (`git -C ../gateward-sdk checkout v0.7.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0; el código por correo, SDK 0.7.0 y Core 0.14.0.
 
 ## Setup
 
@@ -94,7 +94,7 @@ cd gateward-sdk-demo
 | `listSessions`, `revokeAllSessions`, `listMyApps` | `updateUserMetadata` |
 | `onCaptcha` con `turnstile()` | |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
-| `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
+| `EmailCodeRequiredError`, `confirmLogin`, `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
 | Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
 
 El log muestra los eventos de sesión aunque no los dispare un botón: un refresh
@@ -152,6 +152,12 @@ La app tiene que permitirlo: `mfa_policy` en `optional` o `required`, desde el d
 4. **is this session MFA? (server)** lo comprueba en el backend con `requireMfa`: es lo que protege una ruta delicada.
 
 Con `required`, quien aún no lo tiene lo activa a mitad del login, y **turn off** responde 403.
+
+## Código por correo
+
+Con *Ask for a code by email* encendido en la configuración de la app, un **login** que no parece del dueño lanza `EmailCodeRequiredError` y
+aparece una tarjeta para escribir los seis dígitos. La app necesita un proveedor de correo. Para provocarlo hace falta un riesgo alto,
+por ejemplo un dispositivo y un país nuevos: desde la misma máquina no pasa.
 
 ## Reto contra bots
 
