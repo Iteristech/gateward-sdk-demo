@@ -17,5 +17,4 @@ Hecho cuando: el repo tiene el `LICENSE` que decidió el dueño y el README lo m
 ## Priority 2
 
 ### DEMO-004: Chequeos y dependencias `added: 2026-10-15`
-- [ ] Lint en el gate: hoy son `pnpm test` y `tsc --noEmit && vite build`
 - [ ] Cuando `@gateward/sdk` se publique en npm, cambiar `file:../gateward-sdk` por la versión y quitar el checkout hermano de `.github/workflows/strongback-ci.yml`. Hoy no hay fecha: npm devolvió 404 el 2026-11-25 y el 2026-12-01, y el SDK se distribuye como tarball de GitHub Release (v0.3.0). Alternativa sin esperar a npm: instalar el tarball de la Release por URL en lugar del checkout hermano (no verificado)

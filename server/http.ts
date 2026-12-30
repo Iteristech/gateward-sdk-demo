@@ -12,7 +12,7 @@ export class HttpError extends Error {
   }
 }
 
-export async function readJson(req: IncomingMessage): Promise<Record<string, any>> {
+export async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
@@ -31,7 +31,7 @@ export async function readJson(req: IncomingMessage): Promise<Record<string, any
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new HttpError(400, "the body must be a JSON object");
   }
-  return body;
+  return body as Record<string, unknown>;
 }
 
 export function json(res: ServerResponse, status: number, payload: unknown): void {

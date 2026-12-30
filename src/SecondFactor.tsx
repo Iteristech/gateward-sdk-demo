@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { GatewardAuth, MfaEnrollment, MfaRequiredError } from "@gateward/sdk";
 import { apiPost } from "./api.js";
+import type { Run } from "./log.js";
 
 interface Props {
   auth: GatewardAuth;
-  run: (label: string, fn: () => Promise<string | void>) => Promise<void>;
+  run: Run;
   password: string;
   /** The sign-in that stopped at the second factor, if one did. */
   challenge: MfaRequiredError | null;
@@ -34,7 +35,7 @@ export function SecondFactor({ auth, run, password, challenge, onSignedIn }: Pro
       </p>
       <div className="row wrap">
         <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6-digit or recovery code" autoComplete="one-time-code" />
-        <button disabled={!challenge?.enrolled} onClick={() => run("verifyMfa", async () => { await auth.verifyMfa(challenge!.mfaToken, code); setCode(""); await onSignedIn(); return "signed in"; })}>
+        <button disabled={!challenge?.enrolled} onClick={() => challenge && run("verifyMfa", async () => { await auth.verifyMfa(challenge.mfaToken, code); setCode(""); await onSignedIn(); return "signed in"; })}>
           finish sign-in
         </button>
         <button onClick={() => run("enrollMfa", async () => { setEnrollment(await auth.enrollMfa(challenge ? owed : { password })); return "add the key to an authenticator app, then confirm with a code"; })}>

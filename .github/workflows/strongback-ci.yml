@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Iteristech/gateward-sdk
+          # v0.8.0. By commit: the same code of this repo is always tested with the same SDK.
+          ref: 40b187ade179734065c21ce5eb6bffbd51a498a9
           path: gateward-sdk
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -58,6 +60,7 @@ jobs:
           pnpm build
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
       - run: pnpm test
       # `build` = tsc --noEmit && vite build.
       - run: pnpm build

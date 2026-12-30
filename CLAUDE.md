@@ -11,6 +11,7 @@ App runnable que ejercita toda la superficie de `@gateward/sdk` contra un Core l
 - `src/session.tsx`: el cliente `GatewardAuth`, su almacenamiento y el provider de React.
 - `src/App.tsx`: UI principal, con `useAuth()`.
 - `src/Access.tsx`: las tres tarjetas de acceso, listas y formulario.
+- `src/log.ts`: la tarjeta Activity y `run`, que envuelve cada llamada.
 - `src/api.ts`: llamadas del browser a `/api/*`.
 - `server/plugin.ts`: plugin de Vite que verifica quién llama y guarda la API key (nunca llega al browser).
 - `server/routes.ts`: las rutas `/api/*` y quién puede pedir cada una.
@@ -21,6 +22,7 @@ App runnable que ejercita toda la superficie de `@gateward/sdk` contra un Core l
 
 ## Enlaces
 - Flujo de trabajo, setup y gate: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+- Reglas de código: [docs/CONVENTIONS.md](docs/CONVENTIONS.md)
 - Índice de docs: [docs/README.md](docs/README.md)
 - Backlog: [docs/TASK_TODO.md](docs/TASK_TODO.md)
 - Historial: [docs/TASK_COMPLETED/](docs/TASK_COMPLETED/)

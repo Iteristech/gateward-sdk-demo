@@ -7,7 +7,7 @@ export interface Call {
   appId: string;
   /** Who is asking, from their verified token. */
   caller: GatewardClaims;
-  body: Record<string, any>;
+  body: Record<string, unknown>;
 }
 
 interface Route {
@@ -59,7 +59,7 @@ export const routes: Record<string, Route> = {
     who: "admin",
     run: async ({ server, appId, body }) => ({
       invitations: await server.createInvitations(appId, [{ email: String(body.email) }], {
-        sendEmail: body.sendEmail ?? true,
+        sendEmail: body.sendEmail !== false,
       }),
     }),
   },
@@ -67,15 +67,14 @@ export const routes: Record<string, Route> = {
   "/api/release-waitlist": {
     who: "admin",
     run: async ({ server, appId, body }) => ({
-      released: await server.releaseWaitlist(appId, { count: body.count ?? 1, sendEmail: false }),
+      released: await server.releaseWaitlist(appId, { count: Number(body.count ?? 1), sendEmail: false }),
     }),
   },
   "/api/waitlist": {
     who: "admin",
     run: async ({ server, appId, body }) => {
-      const updatedSince = body.sinceMinutes
-        ? new Date(Date.now() - body.sinceMinutes * 60_000)
-        : undefined;
+      const minutes = Number(body.sinceMinutes);
+      const updatedSince = minutes ? new Date(Date.now() - minutes * 60_000) : undefined;
       const entries = await server.listWaitlist(appId, { updatedSince, limit: 20 });
       // The same row again, asked for by id: what a webhook handler does.
       const newest = entries[0] ? await server.getWaitlistEntry(appId, entries[0].id) : null;
