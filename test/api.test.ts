@@ -18,7 +18,7 @@ const member = () => token();
 const admin = () => token({ sub: "root", scopes: ["app:user_manage"] });
 
 /** Stands in for the Core: publishes the key and writes down what the API key was used for. */
-const used: { route: string; body: any }[] = [];
+const used: { route: string; body: unknown }[] = [];
 const core = createServer(async (req, res) => {
   let raw = "";
   for await (const chunk of req) raw += chunk;
