@@ -1,6 +1,6 @@
 // Dev-only: crea ecosystem, pool, app y API key en un Core local y deja .env listo.
 // Uso: PLATFORM_EMAIL=... PLATFORM_PASSWORD=... pnpm provision
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { updateEnvFile } from "./env-file.mjs";
 
 const core = process.env.GATEWARD_URL || "http://localhost:8080";
 const { PLATFORM_EMAIL: email, PLATFORM_PASSWORD: password } = process.env;
@@ -40,14 +40,14 @@ try {
     ecosystem_id: eco.id, identity_pool_id: pool.id, app_id: app.id,
     email: `demo-${suffix}@service.local`, scopes,
   });
+  const { issuer } = await (await fetch(`${core}/.well-known/openid-configuration`)).json();
   const apiKey = key.key ?? key.api_key;
   if (!apiKey) throw new Error("la respuesta no trae la key: " + Object.keys(key).join(","));
 
-  if (!existsSync(".env")) copyFileSync(".env.example", ".env");
-  const values = { VITE_GATEWARD_APP_ID: app.id, GATEWARD_APP_ID: app.id, GATEWARD_API_KEY: apiKey };
-  let env = readFileSync(".env", "utf8");
-  for (const [k, v] of Object.entries(values)) env = env.replace(new RegExp(`^${k}=.*$`, "m"), `${k}=${v}`);
-  writeFileSync(".env", env);
+  updateEnvFile(".env", ".env.example", {
+    VITE_GATEWARD_URL: core, VITE_GATEWARD_APP_ID: app.id,
+    GATEWARD_URL: core, GATEWARD_ISSUER: issuer, GATEWARD_APP_ID: app.id, GATEWARD_API_KEY: apiKey,
+  });
   console.log(`app ${app.id} lista; .env actualizado (la key no se vuelve a mostrar)`);
 } catch (e) {
   console.error("fallo:", e.message);

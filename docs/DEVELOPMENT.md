@@ -8,7 +8,7 @@ Los pasos numerados (clonar, Core, compilar el SDK, `pnpm provision`, `pnpm dev`
 - La API key va sin prefijo `VITE_` para que no llegue al browser. Para Access y Mailing list necesita los scopes de `.env.example` (`pnpm provision` ya los pide).
 
 ## Gate
-`pnpm test` (las rutas de `server/`, contra un Core de mentira) y `pnpm build` (`tsc --noEmit && vite build`), igual que en CI. No hay lint.
+`pnpm test` (las rutas de `server/` contra un Core de mentira, la sesión del navegador y el `.env`) y `pnpm build` (`tsc --noEmit && vite build`), igual que en CI. No hay lint.
 
 Ejecutado el 2026-10-15 con `pnpm install --frozen-lockfile` y `pnpm build`: pasó.
 

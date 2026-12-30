@@ -1,27 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  GatewardAuth,
   GatewardError,
   EmailCodeRequiredError,
   MfaRequiredError,
   decodeClaims,
-  turnstile,
   type AppConfig,
-  type AppEnvironment,
   type GatewardClaims,
-  type GatewardUser,
   type MembershipResponse,
   type SessionSummary,
 } from "@gateward/sdk";
+import { useAuth } from "@gateward/sdk/react";
 import { Access } from "./Access.js";
 import { SecondFactor } from "./SecondFactor.js";
 import { apiPost } from "./api.js";
-
-const BASE_URL = import.meta.env.VITE_GATEWARD_URL ?? "http://localhost:8080";
-const APP_ID = import.meta.env.VITE_GATEWARD_APP_ID ?? "";
-// APP-CONFIG-001: declare what this build expects and the SDK refuses to sign
-// anyone up if the app id points elsewhere (a test build aimed at production).
-const EXPECT_ENV = import.meta.env.VITE_GATEWARD_EXPECT_ENV as AppEnvironment | undefined;
+import { APP_ID, BASE_URL } from "./session.js";
 
 interface LogLine {
   ok: boolean;
@@ -29,23 +21,12 @@ interface LogLine {
 }
 
 export function App() {
-  // One app-scoped client for the whole session (browser half of the SDK).
-  const auth = useMemo(
-    () =>
-      new GatewardAuth({
-        baseUrl: BASE_URL,
-        appId: APP_ID,
-        // Drawn only when the Core asks for it; the call then goes on by itself.
-        onCaptcha: turnstile("#captcha"),
-        ...(EXPECT_ENV ? { expectEnvironment: EXPECT_ENV } : {}),
-      }),
-    [],
-  );
+  // `user` and `status` follow the session by themselves; `auth` is the client, for the rest.
+  const { auth, user, status, refreshUser, updateProfile } = useAuth();
 
   const [email, setEmail] = useState("demo@example.com");
   const [password, setPassword] = useState("Demo!Pass123");
   const [claims, setClaims] = useState<GatewardClaims | null>(null);
-  const [user, setUser] = useState<GatewardUser | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [members, setMembers] = useState<MembershipResponse[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -81,12 +62,16 @@ export function App() {
         say(event !== "session_expired", `event: ${event}`);
         if (event === "signed_out" || event === "session_expired") {
           setClaims(null);
-          setUser(null);
           setSessions([]);
         }
       }),
     [auth],
   );
+
+  // Signed in here, in another tab, or before this reload.
+  useEffect(() => {
+    if (status === "authenticated") auth.getAccessToken().then((token) => setClaims(decodeClaims(token)), () => {});
+  }, [auth, status]);
 
   // Boot: resolve the public app config once. With VITE_GATEWARD_EXPECT_ENV
   // set this is also the environment guard — a mismatch fails here, before
@@ -134,7 +119,7 @@ export function App() {
         verification run server-side (API key never reaches the browser).
       </p>
       <p className="env">
-        Core: <code>{BASE_URL}</code> · app: <code>{APP_ID || "(unset)"}</code>
+        Core: <code>{BASE_URL}</code> · app: <code>{APP_ID || "(unset)"}</code> · session: <code>{status}</code>
       </p>
 
       <section className="card">
@@ -182,10 +167,10 @@ export function App() {
           </button>
         </div>
         <div className="row wrap">
-          <button onClick={() => run("getUser", async () => { const u = await auth.getUser({ force: true }); setUser(u); return `${u.email} · ${u.membership_role ?? "no role"}`; })}>
+          <button onClick={() => run("getUser", async () => { await refreshUser(); return "the Profile card is up to date"; })}>
             me
           </button>
-          <button onClick={() => run("updateProfile", async () => { const u = await auth.updateProfile({ display_name: "Demo User", updated_at: new Date().toISOString() }); setUser(u); return JSON.stringify(u.metadata); })}>
+          <button onClick={() => run("updateProfile", async () => { await updateProfile({ display_name: "Demo User", updated_at: new Date().toISOString() }); return "merged into the metadata of the Profile card"; })}>
             update profile
           </button>
           <button onClick={() => run("revokeAllSessions", async () => { const n = await auth.revokeAllSessions(); setSessions([]); return `${n} revoked (this one kept)`; })}>
@@ -275,7 +260,7 @@ export function App() {
         </section>
         <section className="card">
           <h2>Profile</h2>
-          <pre>{user ? JSON.stringify(user, null, 2) : "— call me —"}</pre>
+          <pre>{user ? JSON.stringify(user, null, 2) : "— not logged in —"}</pre>
         </section>
         <section className="card">
           <h2>Sessions</h2>
