@@ -54,7 +54,7 @@ export function SecondFactor({ auth, run, password, challenge, onSignedIn }: Pro
         <button className="danger" onClick={() => run("disableMfa", async () => { await auth.disableMfa(code); setCode(""); setRecovery([]); return "off (403 when the app requires it)"; })}>
           turn off
         </button>
-        <button onClick={() => run("verifyToken requireMfa (server)", async () => { await apiPost("/api/verify", { token: await auth.getAccessToken(), requireMfa: true }); return "this session passed a second factor"; })}>
+        <button onClick={() => run("verifyToken requireMfa (server)", async () => { await apiPost(auth, "/api/verify", { requireMfa: true }); return "this session passed a second factor"; })}>
           is this session MFA? (server)
         </button>
       </div>

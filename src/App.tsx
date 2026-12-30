@@ -223,16 +223,16 @@ export function App() {
           </button>
         </div>
         <div className="row wrap">
-          <button onClick={() => run("verifyToken (server)", async () => { const token = await auth.getAccessToken(); const r = await apiPost<{ claims: GatewardClaims }>("/api/verify", { token }); return `sub=${r.claims.sub.slice(0, 8)} aud=${r.claims.app_id?.slice(0, 8)}`; })}>
+          <button onClick={() => run("verifyToken (server)", async () => { const r = await apiPost<{ claims: GatewardClaims }>(auth, "/api/verify"); return `sub=${r.claims.sub.slice(0, 8)} aud=${r.claims.app_id?.slice(0, 8)}`; })}>
             verify token (server)
           </button>
-          <button onClick={() => run("sendEvent (server)", async () => { const token = await auth.getAccessToken(); const { sub } = decodeClaims(token); await apiPost("/api/send-event", { eventType: "app.demo.button_clicked", userId: sub, metadata: { at: new Date().toISOString() } }); return "202"; })}>
+          <button onClick={() => run("sendEvent (server)", async () => { await apiPost(auth, "/api/send-event", { button: "send event" }); return "sent, about whoever the token says"; })}>
             send event (server)
           </button>
-          <button onClick={() => run("listMembers (server)", async () => { const r = await apiPost<{ members: MembershipResponse[]; total?: number }>("/api/members", { appId: APP_ID }); setMembers(r.members); return `${r.members.length} of ${r.total ?? "?"}`; })}>
+          <button onClick={() => run("listMembers (server)", async () => { const r = await apiPost<{ members: MembershipResponse[]; total?: number }>(auth, "/api/members"); setMembers(r.members); return `${r.members.length} of ${r.total ?? "?"}`; })}>
             list members (server)
           </button>
-          <button onClick={() => run("setUserMetadata (server)", async () => { const token = await auth.getAccessToken(); const { sub } = decodeClaims(token); const r = await apiPost<{ metadata: Record<string, unknown> }>("/api/set-metadata", { userId: sub, metadata: { tier: "gold", lastSeenFromDemo: new Date().toISOString() } }); return `merged: ${JSON.stringify(r.metadata)}`; })}>
+          <button onClick={() => run("setUserMetadata (server)", async () => { const r = await apiPost<{ metadata: Record<string, unknown> }>(auth, "/api/set-metadata"); return `merged: ${JSON.stringify(r.metadata)}`; })}>
             set metadata (server)
           </button>
         </div>
