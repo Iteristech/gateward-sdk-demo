@@ -1,7 +1,9 @@
-/** Thin client for the demo's own `/api/*` routes (served by the Vite
- *  plugin, which runs the server-to-server SDK with the API key). */
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
+import type { GatewardAuth } from "@gateward/sdk";
+
+/** Calls the demo's own `/api/*` routes, signed with the session: that backend holds the API key and
+ *  has to know who is asking. `origins` keeps the token from going to any other site. */
+export async function apiPost<T>(auth: GatewardAuth, path: string, body: unknown = {}): Promise<T> {
+  const res = await auth.createFetch({ origins: [location.origin] })(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),

@@ -19,9 +19,9 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
 > tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.8.0, `gateward-sdk-0.8.0.tgz`). Este demo no usa el tarball:
+> (última versión: v0.9.0, `gateward-sdk-0.9.0.tgz`). Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.8.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0; el código por correo, SDK 0.7.0 y Core 0.14.0.
+> (`git -C ../gateward-sdk checkout v0.9.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0; el código por correo, SDK 0.7.0 y Core 0.14.0.
 
 ## Setup
 
@@ -60,6 +60,7 @@ cd gateward-sdk-demo
    ```bash
    PLATFORM_EMAIL=dev@gateward.local PLATFORM_PASSWORD='Dev-pass-123!' pnpm provision
    ```
+   Si ya tienes un `.env`, cambia solo sus seis variables y respeta el resto.
    Salida esperada: `app <uuid> lista; .env actualizado (la key no se vuelve a mostrar)`. A mano (Swagger en
    `/swagger-ui`, o `curl`) el camino es platform-login, ecosystem, pool, app y `POST /v1/admin/api-keys`.
 
@@ -69,9 +70,9 @@ cd gateward-sdk-demo
    ```
    Debes ver `VITE v6... ready` y `Local: http://localhost:5173/`. Para comprobar el backend del demo:
    ```bash
-   curl -s localhost:5173/api/verify -H 'content-type: application/json' -d '{"token":"x"}'
+   curl -s localhost:5173/api/verify -H 'content-type: application/json' -d '{}'
    ```
-   Responde 401 con `JWSInvalid`: la ruta existe y el plugin cargó (con un token real da 200 y los `claims`).
+   Responde 401 con `sign in first`: la ruta existe y pide sesión. Con `-H "authorization: Bearer <access_token>"` da 200 y los `claims`.
 
 ### Errores comunes (vistos en una instalación limpia)
 
@@ -93,6 +94,7 @@ cd gateward-sdk-demo
 | `getUser`, `updateProfile`, `changePassword` | `sendEvent` |
 | `listSessions`, `revokeAllSessions`, `listMyApps` | `updateUserMetadata` |
 | `onCaptcha` con `turnstile()` | |
+| `createWebStorage`: la sesión sobrevive a una recarga; `<GatewardProvider>` y `useAuth` de `@gateward/sdk/react` | |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
 | `EmailCodeRequiredError`, `confirmLogin`, `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
 | Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
@@ -108,30 +110,47 @@ token muerto o un logout en otra pestaña aparecen igual.
    pnpm verify-user demo@example.com
    ```
 3. **login** → guarda tokens y muestra los claims. **refresh** los rota. **sessions** lista
-   las propias. **me** trae el perfil; **update profile** escribe su metadata.
+   las propias. **me** vuelve a leer el perfil; **update profile** escribe su metadata. Recarga la página: la sesión sigue. Si la cierras
+   en otra pestaña, esta también sale.
 4. **verify token (server)** → el backend del demo valida el JWT vía JWKS (ES256).
 5. **send event (server)** → emite `app.demo.button_clicked` con la API key.
 6. **revoke others** cierra las demás sesiones sin tocar esta.
-7. **list members (server)** lista el padrón de la app con la API key.
+7. **list members (server)** lista el padrón de la app con la API key. Pide ser `app_admin`: a un miembro le responde 403.
 8. **logout** → limpia la sesión.
 
 ## Estructura
 
-- `src/App.tsx` — UI + uso de `GatewardAuth` (browser).
+- `src/session.tsx` — el cliente `GatewardAuth` de la página, dónde guarda la sesión, y el `<GatewardProvider>` que la reparte.
+- `src/App.tsx` — UI + uso de `useAuth()` y del cliente (browser).
 - `src/Access.tsx` — tarjetas Access, Mailing list y Contact form.
 - `src/SecondFactor.tsx` — tarjeta Second factor.
+- `src/log.ts` — la tarjeta Activity y `run`, que envuelve cada llamada.
 - `src/api.ts` — cliente de las rutas `/api/*` del propio demo.
-- `server/plugin.ts` — plugin de Vite con `GatewardServer`: `/api/send-event`, `/api/verify`, `/api/members`, `/api/set-role`, `/api/set-metadata`, `/api/invite`, `/api/release-waitlist`, `/api/waitlist`, `/api/export-waitlist` y `/api/broadcast`. Un token que no sirve responde 401.
+- `server/plugin.ts` — plugin de Vite con `GatewardServer`: comprueba quién llama antes de usar la API key.
+- `server/routes.ts` — las rutas `/api/*` y quién puede pedir cada una.
+- `server/http.ts` — lectura del cuerpo, con tope de 64 KB.
 - `vite.config.ts` — separa env de browser (`VITE_*`) del de servidor (API key).
 - `scripts/verify-user.mjs` — helper dev para marcar un usuario verificado. El contenedor, el usuario y la base se cambian con `PG_CONTAINER`, `PG_USER` y `PG_DATABASE`.
-- `scripts/provision.mjs` — helper dev (`pnpm provision`): crea ecosystem, pool, app y API key en un Core local y llena el `.env`.
+- `scripts/provision.mjs` — helper dev (`pnpm provision`): crea ecosystem, pool, app y API key en un Core local y llena el `.env` (`scripts/env-file.mjs`: agrega lo que falte y lo deja en modo `0600`).
+
+## Quién puede usar la API key
+
+La API key puede actuar sobre cualquier persona de la app, así que el backend decide en cada ruta quién la puede pedir. Es la parte que hay que
+copiar al integrar:
+
+- Toda ruta de `/api/*` pide `Authorization: Bearer <access_token>` y lo verifica. Sin sesión responde 401.
+- `verify`, `send-event` y `set-metadata` son para cualquier persona con sesión, y solo sobre su propia cuenta: el id sale del token, no de lo que mande el navegador.
+- Las demás (`members`, `set-role`, `invite`, `release-waitlist`, `waitlist`, `export-waitlist`, `broadcast`) piden el permiso `app:user_manage`, que lleva el token de un `app_admin`. A los demás les responde 403.
+- La app sale de la configuración del servidor, nunca de la petición.
+
+El navegador firma con `auth.createFetch({ origins: [location.origin] })` (`src/api.ts`), que además renueva el token cuando vence.
 
 ## Lo que cada botón espera que sepas
 
 - **ready / App config** corre solo al cargar. Con `VITE_GATEWARD_EXPECT_ENV=test` en el
   `.env`, el SDK se niega a registrar o loguear si la app apunta a otro environment: es la
   guarda que evita que un build de QA cree usuarios en producción.
-- **list members / make me app_admin** necesitan `app:user_manage`. Un miembro normal recibe
+- **list members / make me app_admin** y los botones *(server)* de Access y Mailing list necesitan `app:user_manage`. Un miembro normal recibe
   403 (así se ve en el log). El primer `app_admin` lo promueve un platform admin desde el
   dashboard; después ese admin puede promover a otros.
 - **change password** pide una contraseña distinta a la actual: escríbela en "new password".
