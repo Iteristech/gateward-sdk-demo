@@ -58,5 +58,6 @@ jobs:
           pnpm build
 
       - run: pnpm install --frozen-lockfile
-      # `build` = tsc --noEmit && vite build: the repo's only check.
+      - run: pnpm test
+      # `build` = tsc --noEmit && vite build.
       - run: pnpm build
