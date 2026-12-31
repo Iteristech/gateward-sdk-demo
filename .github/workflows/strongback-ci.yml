@@ -38,8 +38,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Iteristech/gateward-sdk
-          # v0.9.0. By commit: the same code of this repo is always tested with the same SDK.
-          ref: c08fe70a9d5bac6683c02dde4c60f62a896fc660
+          # v0.10.0. By commit: the same code of this repo is always tested with the same SDK.
+          ref: a8fe9db80b8c295a37d0b0042d9ef9519537852c
           path: gateward-sdk
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
