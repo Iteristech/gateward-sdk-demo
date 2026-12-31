@@ -42,7 +42,7 @@ try {
   });
   const { issuer } = await (await fetch(`${core}/.well-known/openid-configuration`)).json();
   const apiKey = key.key ?? key.api_key;
-  if (!apiKey) throw new Error("la respuesta no trae la key: " + Object.keys(key).join(","));
+  if (!apiKey) throw new Error(`la respuesta no trae la key: ${Object.keys(key).join(",")}`);
 
   updateEnvFile(".env", ".env.example", {
     VITE_GATEWARD_URL: core, VITE_GATEWARD_APP_ID: app.id,

@@ -26,7 +26,7 @@ export function createApi({ appId = "", ...opts }: GatewardApiOptions) {
   const server = new GatewardServer({ ...opts, appId });
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const route = routes[(req.url ?? "").split("?")[0]!];
+    const route = routes[(req.url ?? "").split("?")[0] ?? ""];
     if (!route || req.method !== "POST") return next();
     try {
       const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1];

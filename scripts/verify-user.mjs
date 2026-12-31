@@ -28,7 +28,7 @@ try {
     process.exit(1);
   }
   console.log(`✓ ${email} marked active + verified`);
-} catch (e) {
+} catch {
   console.error(`✗ failed — is '${container}' running (make run in gateward-core)?`);
   process.exit(1);
 }

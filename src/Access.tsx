@@ -8,8 +8,7 @@ import {
   type WaitlistEntry,
 } from "@gateward/sdk";
 import { apiPost } from "./api.js";
-
-type Run = (label: string, fn: () => Promise<string | void>) => Promise<void>;
+import type { Run } from "./log.js";
 
 interface Props {
   auth: GatewardAuth;
@@ -186,6 +185,7 @@ function FormCard({ auth, run, email }: Pick<Props, "auth" | "run" | "email">) {
         <div className="form">
           <h3>{form.name}</h3>
           {form.fields.map((f) => (
+            // biome-ignore lint/a11y/noLabelWithoutControl: the control is in one of the branches below
             <label key={f.name} className="field">
               <span>{f.label ?? f.name}{f.required ? " *" : ""}</span>
               {f.type === "textarea" ? (

@@ -124,6 +124,7 @@ token muerto o un logout en otra pestaña aparecen igual.
 - `src/App.tsx` — UI + uso de `useAuth()` y del cliente (browser).
 - `src/Access.tsx` — tarjetas Access, Mailing list y Contact form.
 - `src/SecondFactor.tsx` — tarjeta Second factor.
+- `src/log.ts` — la tarjeta Activity y `run`, que envuelve cada llamada.
 - `src/api.ts` — cliente de las rutas `/api/*` del propio demo.
 - `server/plugin.ts` — plugin de Vite con `GatewardServer`: comprueba quién llama antes de usar la API key.
 - `server/routes.ts` — las rutas `/api/*` y quién puede pedir cada una.

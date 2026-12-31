@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  GatewardError,
   EmailCodeRequiredError,
   MfaRequiredError,
   decodeClaims,
@@ -13,12 +12,8 @@ import { useAuth } from "@gateward/sdk/react";
 import { Access } from "./Access.js";
 import { SecondFactor } from "./SecondFactor.js";
 import { apiPost } from "./api.js";
+import { useLog } from "./log.js";
 import { APP_ID, BASE_URL } from "./session.js";
-
-interface LogLine {
-  ok: boolean;
-  text: string;
-}
 
 export function App() {
   // `user` and `status` follow the session by themselves; `auth` is the client, for the rest.
@@ -36,23 +31,7 @@ export function App() {
   const [newPassword, setNewPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
-  const [log, setLog] = useState<LogLine[]>([]);
-
-  const say = (ok: boolean, text: string) =>
-    setLog((l) => [{ ok, text }, ...l].slice(0, 40));
-
-  async function run(label: string, fn: () => Promise<string | void>) {
-    try {
-      const msg = await fn();
-      say(true, `${label}${msg ? ` — ${msg}` : ""}`);
-    } catch (err) {
-      const detail =
-        err instanceof GatewardError
-          ? `${err.status} ${err.body === undefined ? err.message : JSON.stringify(err.body)}`
-          : String(err);
-      say(false, `${label} failed — ${detail}`);
-    }
-  }
+  const { log, say, run } = useLog();
 
   // Every session transition lands in the log, including the ones no button
   // triggers: a dead refresh token, or a logout in another tab.
@@ -65,7 +44,7 @@ export function App() {
           setSessions([]);
         }
       }),
-    [auth],
+    [auth, say],
   );
 
   // Signed in here, in another tab, or before this reload.
@@ -82,8 +61,7 @@ export function App() {
       setConfig(c);
       return `${c.environment} · registration ${c.registration_mode} · verification ${c.require_email_verification ? "required" : "off"} · password ≥${c.password_policy.min_length}`;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth]);
+  }, [auth, run]);
 
   const refreshClaims = async () => {
     const token = await auth.getAccessToken();
@@ -275,8 +253,8 @@ export function App() {
       <section className="card">
         <h2>Activity</h2>
         <ul className="log">
-          {log.map((l, i) => (
-            <li key={i} className={l.ok ? "ok" : "err"}>
+          {log.map((l) => (
+            <li key={l.id} className={l.ok ? "ok" : "err"}>
               {l.ok ? "✓" : "✗"} {l.text}
             </li>
           ))}

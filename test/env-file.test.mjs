@@ -5,7 +5,9 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { updateEnvFile, upsert } from "../scripts/env-file.mjs";
 
 let dir;
-beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "gateward-demo-"))));
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "gateward-demo-"));
+});
 afterEach(() => rmSync(dir, { recursive: true }));
 
 const mode = (path) => statSync(path).mode & 0o777;

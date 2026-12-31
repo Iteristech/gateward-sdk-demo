@@ -50,8 +50,11 @@ beforeAll(async () => {
   demo = createServer((req: IncomingMessage, res) => void api(req, res, notFound(res)));
   url = await listen(demo);
 });
-afterAll(() => [core, demo].forEach((server) => server.close()));
-beforeEach(() => void (used.length = 0));
+afterAll(() => {
+  core.close();
+  demo.close();
+});
+beforeEach(() => void used.splice(0));
 
 describe("who may use the API key", () => {
   it.each(Object.keys(routes))("%s answers 401 to someone who is not signed in", async (path) => {
