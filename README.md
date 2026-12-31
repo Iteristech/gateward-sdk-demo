@@ -60,6 +60,7 @@ cd gateward-sdk-demo
    ```bash
    PLATFORM_EMAIL=dev@gateward.local PLATFORM_PASSWORD='Dev-pass-123!' pnpm provision
    ```
+   Si ya tienes un `.env`, cambia solo sus seis variables y respeta el resto.
    Salida esperada: `app <uuid> lista; .env actualizado (la key no se vuelve a mostrar)`. A mano (Swagger en
    `/swagger-ui`, o `curl`) el camino es platform-login, ecosystem, pool, app y `POST /v1/admin/api-keys`.
 
@@ -93,6 +94,7 @@ cd gateward-sdk-demo
 | `getUser`, `updateProfile`, `changePassword` | `sendEvent` |
 | `listSessions`, `revokeAllSessions`, `listMyApps` | `updateUserMetadata` |
 | `onCaptcha` con `turnstile()` | |
+| `createWebStorage`: la sesión sobrevive a una recarga; `<GatewardProvider>` y `useAuth` de `@gateward/sdk/react` | |
 | `onAuthStateChange` → todo evento al log | `listMembers`, `setMemberRole` (ROLE-001) |
 | `EmailCodeRequiredError`, `confirmLogin`, `MfaRequiredError`, `enrollMfa`, `confirmMfa`, `verifyMfa`, `replaceRecoveryCodes`, `disableMfa` | `createInvitations`, `releaseWaitlist`, `broadcast` |
 | Tarjetas Access, Mailing list, Contact form (ver abajo) | `listWaitlist` con `updatedSince`, `getWaitlistEntry`, `exportWaitlist` |
@@ -108,7 +110,8 @@ token muerto o un logout en otra pestaña aparecen igual.
    pnpm verify-user demo@example.com
    ```
 3. **login** → guarda tokens y muestra los claims. **refresh** los rota. **sessions** lista
-   las propias. **me** trae el perfil; **update profile** escribe su metadata.
+   las propias. **me** vuelve a leer el perfil; **update profile** escribe su metadata. Recarga la página: la sesión sigue. Si la cierras
+   en otra pestaña, esta también sale.
 4. **verify token (server)** → el backend del demo valida el JWT vía JWKS (ES256).
 5. **send event (server)** → emite `app.demo.button_clicked` con la API key.
 6. **revoke others** cierra las demás sesiones sin tocar esta.
@@ -117,7 +120,8 @@ token muerto o un logout en otra pestaña aparecen igual.
 
 ## Estructura
 
-- `src/App.tsx` — UI + uso de `GatewardAuth` (browser).
+- `src/session.tsx` — el cliente `GatewardAuth` de la página, dónde guarda la sesión, y el `<GatewardProvider>` que la reparte.
+- `src/App.tsx` — UI + uso de `useAuth()` y del cliente (browser).
 - `src/Access.tsx` — tarjetas Access, Mailing list y Contact form.
 - `src/SecondFactor.tsx` — tarjeta Second factor.
 - `src/api.ts` — cliente de las rutas `/api/*` del propio demo.
@@ -126,7 +130,7 @@ token muerto o un logout en otra pestaña aparecen igual.
 - `server/http.ts` — lectura del cuerpo, con tope de 64 KB.
 - `vite.config.ts` — separa env de browser (`VITE_*`) del de servidor (API key).
 - `scripts/verify-user.mjs` — helper dev para marcar un usuario verificado. El contenedor, el usuario y la base se cambian con `PG_CONTAINER`, `PG_USER` y `PG_DATABASE`.
-- `scripts/provision.mjs` — helper dev (`pnpm provision`): crea ecosystem, pool, app y API key en un Core local y llena el `.env`.
+- `scripts/provision.mjs` — helper dev (`pnpm provision`): crea ecosystem, pool, app y API key en un Core local y llena el `.env` (`scripts/env-file.mjs`: agrega lo que falte y lo deja en modo `0600`).
 
 ## Quién puede usar la API key
 
