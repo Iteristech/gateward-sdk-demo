@@ -23,7 +23,7 @@ export function gatewardApi(opts: GatewardApiOptions): Plugin {
 }
 
 export function createApi({ appId = "", ...opts }: GatewardApiOptions) {
-  const server = new GatewardServer({ ...opts, appId });
+  const server = new GatewardServer({ timeoutMs: 10_000, ...opts, appId });
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const route = routes[(req.url ?? "").split("?")[0] ?? ""];

@@ -12,6 +12,7 @@ function createClient() {
   return new GatewardAuth({
     baseUrl: BASE_URL,
     appId: APP_ID,
+    timeoutMs: 10_000,
     // Survives a reload, and a logout in another tab reaches this one.
     storage: createWebStorage(),
     // Drawn only when the Core asks for it; the call then goes on by itself.
