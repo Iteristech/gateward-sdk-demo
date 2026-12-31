@@ -8,8 +8,7 @@ import {
   type WaitlistEntry,
 } from "@gateward/sdk";
 import { apiPost } from "./api.js";
-
-type Run = (label: string, fn: () => Promise<string | void>) => Promise<void>;
+import type { Run } from "./log.js";
 
 interface Props {
   auth: GatewardAuth;
@@ -66,27 +65,27 @@ function AccessCard({ auth, run, config, email, password }: Props) {
       </div>
       <div className="row wrap">
         <button onClick={() => run("invite (server)", async () => {
-          const r = await apiPost<{ invitations: { token: string }[] }>("/api/invite", { email, sendEmail: false });
+          const r = await apiPost<{ invitations: { token: string }[] }>(auth, "/api/invite", { email, sendEmail: false });
           setCode(r.invitations[0]?.token ?? "");
           return "code created, not mailed; pasted above";
         })}>
           invite this email (server)
         </button>
         <button onClick={() => run("releaseWaitlist (server)", async () => {
-          const r = await apiPost<{ released: { email: string; token: string | null }[] }>("/api/release-waitlist", { count: 1 });
+          const r = await apiPost<{ released: { email: string; token: string | null }[] }>(auth, "/api/release-waitlist", { count: 1 });
           setCode(r.released[0]?.token ?? code);
           return `${r.released.length} released${r.released[0] ? ` (${r.released[0].email})` : ""}`;
         })}>
           release 1 from the list (server)
         </button>
         <button onClick={() => run("listWaitlist (server)", async () => {
-          const r = await apiPost<{ entries: WaitlistEntry[]; newest: WaitlistEntry | null }>("/api/waitlist", { sinceMinutes: 60 });
+          const r = await apiPost<{ entries: WaitlistEntry[]; newest: WaitlistEntry | null }>(auth, "/api/waitlist", { sinceMinutes: 60 });
           return `${r.entries.length} changed in the last hour${r.newest ? `; ${r.newest.email} is ${r.newest.status}` : ""}`;
         })}>
           list changes (server)
         </button>
         <button onClick={() => run("exportWaitlist (server)", async () => {
-          const { csv } = await apiPost<{ csv: string }>("/api/export-waitlist", {});
+          const { csv } = await apiPost<{ csv: string }>(auth, "/api/export-waitlist");
           return `${csv.trim().split("\n").length - 1} row(s) of CSV`;
         })}>
           export CSV (server)
@@ -132,7 +131,7 @@ function ListCard({ auth, run, email }: Pick<Props, "auth" | "run" | "email">) {
           unsubscribe me
         </button>
         <button onClick={() => run("broadcast (server)", async () => {
-          const r = await apiPost<{ queued: number }>("/api/broadcast", { list, subject: "Hello from the demo", text: "A broadcast sent with the API key." });
+          const r = await apiPost<{ queued: number }>(auth, "/api/broadcast", { list, subject: "Hello from the demo", text: "A broadcast sent with the API key." });
           return `${r.queued} message(s) queued`;
         })}>
           broadcast (server)
@@ -186,6 +185,7 @@ function FormCard({ auth, run, email }: Pick<Props, "auth" | "run" | "email">) {
         <div className="form">
           <h3>{form.name}</h3>
           {form.fields.map((f) => (
+            // biome-ignore lint/a11y/noLabelWithoutControl: the control is in one of the branches below
             <label key={f.name} className="field">
               <span>{f.label ?? f.name}{f.required ? " *" : ""}</span>
               {f.type === "textarea" ? (

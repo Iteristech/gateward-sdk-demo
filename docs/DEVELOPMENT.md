@@ -8,11 +8,9 @@ Los pasos numerados (clonar, Core, compilar el SDK, `pnpm provision`, `pnpm dev`
 - La API key va sin prefijo `VITE_` para que no llegue al browser. Para Access y Mailing list necesita los scopes de `.env.example` (`pnpm provision` ya los pide).
 
 ## Gate
-`pnpm build` (`tsc --noEmit && vite build`) es el único chequeo del repo, igual que en CI. No hay lint ni tests.
+`pnpm lint`, `pnpm test` (las rutas de `server/` contra un Core de mentira, la sesión del navegador y el `.env`) y `pnpm build` (`tsc --noEmit && vite build`), igual que en CI.
 
-Ejecutado el 2026-10-15 con `pnpm install --frozen-lockfile` y `pnpm build`: pasó.
-
-Ejecutado el 2026-12-24 con `pnpm build` y el SDK 0.3.0: pasó. El CI no fija versión: clona `gateward-sdk` en su rama por defecto.
+Ejecutado el 2026-12-30 en Node 22 con el SDK 0.9.0, el mismo commit que fija el CI: pasó.
 
 ## Verificación
 Recorrido el 2026-12-24 en Chromium, botón por botón, contra un Core 0.3.0 local que mandaba correo a un receptor de prueba, con el SDK 0.3.0 (Node 26.0.0, pnpm 10):
@@ -24,8 +22,5 @@ Recorrido el 2026-12-24 en Chromium, botón por botón, contra un Core 0.3.0 loc
 - `main` no despliega. `stg` y `prod` reciben solo PRs de promoción, con merge commit y nunca squash.
 - Un PR no se mergea en rojo.
 
-## Reglas
-- Cada cambio (PR) cabe en 400-500 líneas de código.
-- El repo es público: sin nombres de proyectos internos, hosts ni credenciales reales.
-- CI ([workflow](../.github/workflows/strongback-ci.yml)): los PRs de forks corren en `ubuntu-latest`; no se usa `pull_request_target` con checkout del PR. Sin caches, con `timeout-minutes` y `concurrency`.
-- Lo que se afirma en docs sin haberlo ejecutado se marca "no verificado".
+## Reglas de código
+Están en [CONVENTIONS.md](CONVENTIONS.md).

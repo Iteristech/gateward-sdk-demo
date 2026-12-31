@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { GatewardAuth, MfaEnrollment, MfaRequiredError } from "@gateward/sdk";
 import { apiPost } from "./api.js";
+import type { Run } from "./log.js";
 
 interface Props {
   auth: GatewardAuth;
-  run: (label: string, fn: () => Promise<string | void>) => Promise<void>;
+  run: Run;
   password: string;
   /** The sign-in that stopped at the second factor, if one did. */
   challenge: MfaRequiredError | null;
@@ -34,7 +35,7 @@ export function SecondFactor({ auth, run, password, challenge, onSignedIn }: Pro
       </p>
       <div className="row wrap">
         <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6-digit or recovery code" autoComplete="one-time-code" />
-        <button disabled={!challenge?.enrolled} onClick={() => run("verifyMfa", async () => { await auth.verifyMfa(challenge!.mfaToken, code); setCode(""); await onSignedIn(); return "signed in"; })}>
+        <button disabled={!challenge?.enrolled} onClick={() => challenge && run("verifyMfa", async () => { await auth.verifyMfa(challenge.mfaToken, code); setCode(""); await onSignedIn(); return "signed in"; })}>
           finish sign-in
         </button>
         <button onClick={() => run("enrollMfa", async () => { setEnrollment(await auth.enrollMfa(challenge ? owed : { password })); return "add the key to an authenticator app, then confirm with a code"; })}>
@@ -54,7 +55,7 @@ export function SecondFactor({ auth, run, password, challenge, onSignedIn }: Pro
         <button className="danger" onClick={() => run("disableMfa", async () => { await auth.disableMfa(code); setCode(""); setRecovery([]); return "off (403 when the app requires it)"; })}>
           turn off
         </button>
-        <button onClick={() => run("verifyToken requireMfa (server)", async () => { await apiPost("/api/verify", { token: await auth.getAccessToken(), requireMfa: true }); return "this session passed a second factor"; })}>
+        <button onClick={() => run("verifyToken requireMfa (server)", async () => { await apiPost(auth, "/api/verify", { requireMfa: true }); return "this session passed a second factor"; })}>
           is this session MFA? (server)
         </button>
       </div>

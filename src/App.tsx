@@ -1,51 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  GatewardAuth,
-  GatewardError,
   EmailCodeRequiredError,
   MfaRequiredError,
   decodeClaims,
-  turnstile,
   type AppConfig,
-  type AppEnvironment,
   type GatewardClaims,
-  type GatewardUser,
   type MembershipResponse,
   type SessionSummary,
 } from "@gateward/sdk";
+import { useAuth } from "@gateward/sdk/react";
 import { Access } from "./Access.js";
 import { SecondFactor } from "./SecondFactor.js";
 import { apiPost } from "./api.js";
-
-const BASE_URL = import.meta.env.VITE_GATEWARD_URL ?? "http://localhost:8080";
-const APP_ID = import.meta.env.VITE_GATEWARD_APP_ID ?? "";
-// APP-CONFIG-001: declare what this build expects and the SDK refuses to sign
-// anyone up if the app id points elsewhere (a test build aimed at production).
-const EXPECT_ENV = import.meta.env.VITE_GATEWARD_EXPECT_ENV as AppEnvironment | undefined;
-
-interface LogLine {
-  ok: boolean;
-  text: string;
-}
+import { useLog } from "./log.js";
+import { APP_ID, BASE_URL } from "./session.js";
 
 export function App() {
-  // One app-scoped client for the whole session (browser half of the SDK).
-  const auth = useMemo(
-    () =>
-      new GatewardAuth({
-        baseUrl: BASE_URL,
-        appId: APP_ID,
-        // Drawn only when the Core asks for it; the call then goes on by itself.
-        onCaptcha: turnstile("#captcha"),
-        ...(EXPECT_ENV ? { expectEnvironment: EXPECT_ENV } : {}),
-      }),
-    [],
-  );
+  // `user` and `status` follow the session by themselves; `auth` is the client, for the rest.
+  const { auth, user, status, refreshUser, updateProfile } = useAuth();
 
   const [email, setEmail] = useState("demo@example.com");
   const [password, setPassword] = useState("Demo!Pass123");
   const [claims, setClaims] = useState<GatewardClaims | null>(null);
-  const [user, setUser] = useState<GatewardUser | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [members, setMembers] = useState<MembershipResponse[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -55,23 +31,7 @@ export function App() {
   const [newPassword, setNewPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [emailToken, setEmailToken] = useState("");
-  const [log, setLog] = useState<LogLine[]>([]);
-
-  const say = (ok: boolean, text: string) =>
-    setLog((l) => [{ ok, text }, ...l].slice(0, 40));
-
-  async function run(label: string, fn: () => Promise<string | void>) {
-    try {
-      const msg = await fn();
-      say(true, `${label}${msg ? ` — ${msg}` : ""}`);
-    } catch (err) {
-      const detail =
-        err instanceof GatewardError
-          ? `${err.status} ${err.body === undefined ? err.message : JSON.stringify(err.body)}`
-          : String(err);
-      say(false, `${label} failed — ${detail}`);
-    }
-  }
+  const { log, say, run } = useLog();
 
   // Every session transition lands in the log, including the ones no button
   // triggers: a dead refresh token, or a logout in another tab.
@@ -81,12 +41,16 @@ export function App() {
         say(event !== "session_expired", `event: ${event}`);
         if (event === "signed_out" || event === "session_expired") {
           setClaims(null);
-          setUser(null);
           setSessions([]);
         }
       }),
-    [auth],
+    [auth, say],
   );
+
+  // Signed in here, in another tab, or before this reload.
+  useEffect(() => {
+    if (status === "authenticated") auth.getAccessToken().then((token) => setClaims(decodeClaims(token)), () => {});
+  }, [auth, status]);
 
   // Boot: resolve the public app config once. With VITE_GATEWARD_EXPECT_ENV
   // set this is also the environment guard — a mismatch fails here, before
@@ -97,8 +61,7 @@ export function App() {
       setConfig(c);
       return `${c.environment} · registration ${c.registration_mode} · verification ${c.require_email_verification ? "required" : "off"} · password ≥${c.password_policy.min_length}`;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth]);
+  }, [auth, run]);
 
   const refreshClaims = async () => {
     const token = await auth.getAccessToken();
@@ -134,7 +97,7 @@ export function App() {
         verification run server-side (API key never reaches the browser).
       </p>
       <p className="env">
-        Core: <code>{BASE_URL}</code> · app: <code>{APP_ID || "(unset)"}</code>
+        Core: <code>{BASE_URL}</code> · app: <code>{APP_ID || "(unset)"}</code> · session: <code>{status}</code>
       </p>
 
       <section className="card">
@@ -182,10 +145,10 @@ export function App() {
           </button>
         </div>
         <div className="row wrap">
-          <button onClick={() => run("getUser", async () => { const u = await auth.getUser({ force: true }); setUser(u); return `${u.email} · ${u.membership_role ?? "no role"}`; })}>
+          <button onClick={() => run("getUser", async () => { await refreshUser(); return "the Profile card is up to date"; })}>
             me
           </button>
-          <button onClick={() => run("updateProfile", async () => { const u = await auth.updateProfile({ display_name: "Demo User", updated_at: new Date().toISOString() }); setUser(u); return JSON.stringify(u.metadata); })}>
+          <button onClick={() => run("updateProfile", async () => { await updateProfile({ display_name: "Demo User", updated_at: new Date().toISOString() }); return "merged into the metadata of the Profile card"; })}>
             update profile
           </button>
           <button onClick={() => run("revokeAllSessions", async () => { const n = await auth.revokeAllSessions(); setSessions([]); return `${n} revoked (this one kept)`; })}>
@@ -223,16 +186,16 @@ export function App() {
           </button>
         </div>
         <div className="row wrap">
-          <button onClick={() => run("verifyToken (server)", async () => { const token = await auth.getAccessToken(); const r = await apiPost<{ claims: GatewardClaims }>("/api/verify", { token }); return `sub=${r.claims.sub.slice(0, 8)} aud=${r.claims.app_id?.slice(0, 8)}`; })}>
+          <button onClick={() => run("verifyToken (server)", async () => { const r = await apiPost<{ claims: GatewardClaims }>(auth, "/api/verify"); return `sub=${r.claims.sub.slice(0, 8)} aud=${r.claims.app_id?.slice(0, 8)}`; })}>
             verify token (server)
           </button>
-          <button onClick={() => run("sendEvent (server)", async () => { const token = await auth.getAccessToken(); const { sub } = decodeClaims(token); await apiPost("/api/send-event", { eventType: "app.demo.button_clicked", userId: sub, metadata: { at: new Date().toISOString() } }); return "202"; })}>
+          <button onClick={() => run("sendEvent (server)", async () => { await apiPost(auth, "/api/send-event", { button: "send event" }); return "sent, about whoever the token says"; })}>
             send event (server)
           </button>
-          <button onClick={() => run("listMembers (server)", async () => { const r = await apiPost<{ members: MembershipResponse[]; total?: number }>("/api/members", { appId: APP_ID }); setMembers(r.members); return `${r.members.length} of ${r.total ?? "?"}`; })}>
+          <button onClick={() => run("listMembers (server)", async () => { const r = await apiPost<{ members: MembershipResponse[]; total?: number }>(auth, "/api/members"); setMembers(r.members); return `${r.members.length} of ${r.total ?? "?"}`; })}>
             list members (server)
           </button>
-          <button onClick={() => run("setUserMetadata (server)", async () => { const token = await auth.getAccessToken(); const { sub } = decodeClaims(token); const r = await apiPost<{ metadata: Record<string, unknown> }>("/api/set-metadata", { userId: sub, metadata: { tier: "gold", lastSeenFromDemo: new Date().toISOString() } }); return `merged: ${JSON.stringify(r.metadata)}`; })}>
+          <button onClick={() => run("setUserMetadata (server)", async () => { const r = await apiPost<{ metadata: Record<string, unknown> }>(auth, "/api/set-metadata"); return `merged: ${JSON.stringify(r.metadata)}`; })}>
             set metadata (server)
           </button>
         </div>
@@ -275,7 +238,7 @@ export function App() {
         </section>
         <section className="card">
           <h2>Profile</h2>
-          <pre>{user ? JSON.stringify(user, null, 2) : "— call me —"}</pre>
+          <pre>{user ? JSON.stringify(user, null, 2) : "— not logged in —"}</pre>
         </section>
         <section className="card">
           <h2>Sessions</h2>
@@ -290,8 +253,8 @@ export function App() {
       <section className="card">
         <h2>Activity</h2>
         <ul className="log">
-          {log.map((l, i) => (
-            <li key={i} className={l.ok ? "ok" : "err"}>
+          {log.map((l) => (
+            <li key={l.id} className={l.ok ? "ok" : "err"}>
               {l.ok ? "✓" : "✗"} {l.text}
             </li>
           ))}
