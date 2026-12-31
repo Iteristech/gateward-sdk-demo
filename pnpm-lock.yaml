@@ -418,7 +418,7 @@ packages:
 
   '@gateward/sdk@file:../gateward-sdk':
     resolution: {directory: ../gateward-sdk, type: directory}
-    engines: {node: '>=18'}
+    engines: {node: '>=20'}
     peerDependencies:
       react: '>=18'
     peerDependenciesMeta:
