@@ -178,7 +178,7 @@ export function App() {
             change email
           </button>
           <input value={emailToken} onChange={(e) => setEmailToken(e.target.value)} placeholder="email_change token" />
-          <button onClick={() => run("verifyEmailChange", async () => { await auth.verifyEmailChange(emailToken); setEmail(newEmail); return "confirmed — all sessions revoked, log in again with the new address"; })}>
+          <button onClick={() => run("verifyEmailChange", async () => { await auth.verifyEmailChange(emailToken, password); setEmail(newEmail); return "confirmed — all sessions revoked, log in again with the new address"; })}>
             verify email change
           </button>
           <button className="danger" onClick={() => run("deleteAccount", async () => { await auth.deleteAccount(password); return "membership in this app removed; identity anonymized only if no other app remains"; })}>
