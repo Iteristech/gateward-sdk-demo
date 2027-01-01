@@ -1,5 +1,6 @@
 import type { GatewardClaims, MembershipRole } from "@gateward/sdk";
 import type { GatewardServer } from "@gateward/sdk/server";
+import { HttpError, text } from "./http.js";
 
 export interface Call {
   server: GatewardServer;
@@ -13,6 +14,8 @@ export interface Call {
 interface Route {
   /** `admin` also asks for `app:user_manage`, which only an `app_admin` token carries. */
   who: "signed-in" | "admin";
+  /** Asks for a session that passed a second factor. Decided here: the request can't waive it. */
+  mfa?: true;
   run: (call: Call) => Promise<unknown>;
 }
 
@@ -23,13 +26,18 @@ export const routes: Record<string, Route> = {
     who: "signed-in",
     run: async ({ caller }) => ({ claims: caller }),
   },
+  "/api/verify-mfa": {
+    who: "signed-in",
+    mfa: true,
+    run: async ({ caller }) => ({ claims: caller }),
+  },
   "/api/send-event": {
     who: "signed-in",
     run: async ({ server, caller, body }) => {
       await server.sendEvent({
         eventType: "app.demo.button_clicked",
         userId: caller.sub,
-        metadata: { button: String(body.button ?? "") },
+        metadata: { button: text(body, "button") },
       });
       return { ok: true };
     },
@@ -51,14 +59,14 @@ export const routes: Record<string, Route> = {
   "/api/set-role": {
     who: "admin",
     run: async ({ server, appId, body }) => ({
-      member: await server.setMemberRole(appId, String(body.userId), body.role as MembershipRole),
+      member: await server.setMemberRole(appId, text(body, "userId"), roleOf(body)),
     }),
   },
   // Needs `invitations:write` on the key.
   "/api/invite": {
     who: "admin",
     run: async ({ server, appId, body }) => ({
-      invitations: await server.createInvitations(appId, [{ email: String(body.email) }], {
+      invitations: await server.createInvitations(appId, [{ email: text(body, "email") }], {
         sendEmail: body.sendEmail !== false,
       }),
     }),
@@ -67,7 +75,7 @@ export const routes: Record<string, Route> = {
   "/api/release-waitlist": {
     who: "admin",
     run: async ({ server, appId, body }) => ({
-      released: await server.releaseWaitlist(appId, { count: Number(body.count ?? 1), sendEmail: false }),
+      released: await server.releaseWaitlist(appId, { count: countOf(body), sendEmail: false }),
     }),
   },
   "/api/waitlist": {
@@ -85,14 +93,25 @@ export const routes: Record<string, Route> = {
     who: "admin",
     run: async ({ server, appId }) => ({ csv: await server.exportWaitlist(appId) }),
   },
-  // Needs `notifications:send`.
+  // Needs `notifications:send`. With the key, asking twice mails nobody twice.
   "/api/broadcast": {
     who: "admin",
     run: async ({ server, appId, body }) => ({
-      queued: await server.broadcast(appId, String(body.list), {
-        subject: String(body.subject),
-        text: String(body.text),
+      queued: await server.broadcast(appId, text(body, "list"), {
+        subject: text(body, "subject"),
+        text: text(body, "text"),
+        idempotencyKey: text(body, "key"),
       }),
     }),
   },
 };
+
+function roleOf({ role }: Call["body"]): MembershipRole {
+  if (role === "member" || role === "app_admin") return role;
+  throw new HttpError(400, "role is member or app_admin");
+}
+
+function countOf({ count = 1 }: Call["body"]): number {
+  if (typeof count === "number" && Number.isInteger(count) && count > 0) return count;
+  throw new HttpError(400, "count is a whole number above zero");
+}

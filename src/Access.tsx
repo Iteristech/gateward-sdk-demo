@@ -100,6 +100,8 @@ function ListCard({ auth, run, email }: Pick<Props, "auth" | "run" | "email">) {
   const [token, setToken] = useState("");
   const [unsub, setUnsub] = useState("");
   const [mine, setMine] = useState<MySubscription[]>([]);
+  // One per broadcast, new only once it went out: a double click or a retry mails nobody twice.
+  const [key, setKey] = useState(() => crypto.randomUUID());
 
   return (
     <section className="card">
@@ -131,7 +133,8 @@ function ListCard({ auth, run, email }: Pick<Props, "auth" | "run" | "email">) {
           unsubscribe me
         </button>
         <button onClick={() => run("broadcast (server)", async () => {
-          const r = await apiPost<{ queued: number }>(auth, "/api/broadcast", { list, subject: "Hello from the demo", text: "A broadcast sent with the API key." });
+          const r = await apiPost<{ queued: number }>(auth, "/api/broadcast", { key, list, subject: "Hello from the demo", text: "A broadcast sent with the API key." });
+          setKey(crypto.randomUUID());
           return `${r.queued} message(s) queued`;
         })}>
           broadcast (server)

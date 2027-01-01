@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
         issuer: env.GATEWARD_ISSUER || baseUrl,
       }),
     ],
-    server: { port: 5173 },
+    // The app only accepts the address it was registered with, so both use the same one.
+    server: { port: 5173, strictPort: true },
+    preview: { port: 5173, strictPort: true },
   };
 });

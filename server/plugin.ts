@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Plugin } from "vite";
+import type { Plugin, PreviewServer, ViteDevServer } from "vite";
 import { GatewardError } from "@gateward/sdk";
 import { GatewardServer } from "@gateward/sdk/server";
 import { HttpError, json, readJson } from "./http.js";
@@ -13,17 +13,15 @@ export interface GatewardApiOptions {
   issuer: string;
 }
 
-/** Vite dev-server plugin exposing the server-to-server half of the SDK under `/api/*`: the same
- *  split a real backend would use. */
+/** Vite plugin exposing the server-to-server half of the SDK under `/api/*`, in `pnpm dev` and
+ *  `pnpm preview`: the same split a real backend would use. */
 export function gatewardApi(opts: GatewardApiOptions): Plugin {
-  return {
-    name: "gateward-api",
-    configureServer: (vite) => void vite.middlewares.use(createApi(opts)),
-  };
+  const serve = (vite: ViteDevServer | PreviewServer) => void vite.middlewares.use(createApi(opts));
+  return { name: "gateward-api", configureServer: serve, configurePreviewServer: serve };
 }
 
 export function createApi({ appId = "", ...opts }: GatewardApiOptions) {
-  const server = new GatewardServer({ timeoutMs: 10_000, ...opts, appId });
+  const server = new GatewardServer({ ...opts, appId });
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const route = routes[(req.url ?? "").split("?")[0] ?? ""];
@@ -36,31 +34,36 @@ export function createApi({ appId = "", ...opts }: GatewardApiOptions) {
       // expires (15 minutes at most).
       const caller = await server.verifyToken(token, {
         audience: appId,
-        requireMfa: body.requireMfa === true,
+        requireMfa: route.mfa === true,
       });
       if (route.who === "admin" && !caller.scopes?.includes("app:user_manage")) {
         throw new HttpError(403, "only an app_admin can do this");
       }
       return json(res, 200, await route.run({ server, appId, caller, body }));
     } catch (err) {
-      return json(res, statusOf(err), { error: detailOf(err) });
+      const [status, error] = answerTo(err);
+      return json(res, status, { error });
     }
   };
 }
 
-function statusOf(err: unknown): number {
-  if (err instanceof HttpError) return err.status;
-  if (err instanceof GatewardError) return err.status || 502;
-  return isBadToken(err) ? 401 : 500;
+/** What the browser may read. Anything else stays in this terminal: it can name what only this
+ *  server should know. */
+function answerTo(err: unknown): [status: number, text: string] {
+  if (err instanceof HttpError) return [err.status, err.message];
+  if ((err as { claim?: unknown } | null)?.claim === "amr") {
+    return [403, "this needs a session with a second factor"];
+  }
+  if (isBadToken(err)) return [401, "sign in again"];
+  if (err instanceof GatewardError && err.status >= 400 && err.status < 500) {
+    // The API key was refused, not the person: a 401 would make the browser renew a good session.
+    if (err.status !== 401 && err.status !== 403) return [err.status, err.message];
+  }
+  console.error("[gateward-api]", err);
+  return [502, "the server could not do it: its terminal says why"];
 }
 
-function detailOf(err: unknown): unknown {
-  if (err instanceof GatewardError) return err.body ?? err.message;
-  return err instanceof HttpError ? err.message : String(err);
-}
-
-/** A token that is not good is the caller's problem; keys that cannot be
- *  fetched are not, and stay a 500. */
+/** A token that is not good is the caller's problem; keys that cannot be fetched are not. */
 function isBadToken(err: unknown): boolean {
   const code = (err as { code?: unknown } | null)?.code;
   return typeof code === "string" && /^ERR_(JWT|JWS|JWKS_NO_MATCHING_KEY)/.test(code);
