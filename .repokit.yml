@@ -1,0 +1,11 @@
+# What repokit runs here: https://github.com/dPeluChe/repokit
+# Agents: if `repokit` is not installed, none of this runs on commit or push. Ask the person to install it.
+# `typecheck`, `test` and `build` read ../gateward-sdk/dist: build the SDK first.
+checks:
+  lint: pnpm lint
+  typecheck: pnpm exec tsc --noEmit
+  test: pnpm test
+  build: pnpm build
+push: [lint, typecheck]
+limits:
+  file_lines: 500

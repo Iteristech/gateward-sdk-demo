@@ -10,6 +10,8 @@ Los pasos numerados (clonar, Core, compilar el SDK, `pnpm provision`, `pnpm dev`
 ## Gate
 `pnpm lint`, `pnpm test` (las rutas de `server/` contra un Core de mentira, la sesión del navegador y el `.env`) y `pnpm build` (`tsc --noEmit && vite build`), igual que en CI.
 
+Con [RepoKit](https://github.com/dPeluChe/repokit) instalado, lint y tipos corren solos al hacer push y `repokit gate` corre todo (`.repokit.yml`).
+
 Ejecutado el 2026-12-31 en Node 22 con el SDK 0.12.0, el mismo commit que fija el CI: pasó.
 
 ## Verificación
