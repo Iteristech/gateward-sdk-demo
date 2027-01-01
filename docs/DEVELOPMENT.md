@@ -10,7 +10,7 @@ Los pasos numerados (clonar, Core, compilar el SDK, `pnpm provision`, `pnpm dev`
 ## Gate
 `pnpm lint`, `pnpm test` (las rutas de `server/` contra un Core de mentira, la sesión del navegador y el `.env`) y `pnpm build` (`tsc --noEmit && vite build`), igual que en CI.
 
-Ejecutado el 2026-12-31 en Node 22 con el SDK 0.11.0, el mismo commit que fija el CI: pasó.
+Ejecutado el 2026-12-31 en Node 22 con el SDK 0.12.0, el mismo commit que fija el CI: pasó.
 
 ## Verificación
 Recorrido el 2026-12-24 en Chromium, botón por botón, contra un Core 0.3.0 local que mandaba correo a un receptor de prueba, con el SDK 0.3.0 (Node 26.0.0, pnpm 10):
