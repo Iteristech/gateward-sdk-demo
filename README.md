@@ -25,7 +25,7 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 
 ## Setup
 
-Prerequisitos: Node y pnpm 10 (verificado con Node 26.0.0 y pnpm 10.23.0; el CI usa Node 22),
+Prerequisitos: Node 22 o posterior y pnpm 10 (verificado con Node 26.0.0 y pnpm 10.23.0; el CI usa Node 22),
 Docker (solo para `pnpm verify-user`) y un Core local. Los tres repos (`gateward-core`,
 `gateward-sdk` y este) van clonados lado a lado:
 
