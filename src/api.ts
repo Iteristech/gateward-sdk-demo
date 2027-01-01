@@ -8,10 +8,7 @@ export async function apiPost<T>(auth: GatewardAuth, path: string, body: unknown
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = (data as { error?: unknown }).error;
-    throw new Error(typeof e === "string" ? e : JSON.stringify(e ?? data));
-  }
-  return data as T;
+  const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (data && res.ok) return data;
+  throw new Error(data?.error ?? `no API at ${path} (${res.status}): it runs inside \`pnpm dev\` and \`pnpm preview\``);
 }
