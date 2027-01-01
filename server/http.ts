@@ -34,6 +34,13 @@ export async function readJson(req: IncomingMessage): Promise<Record<string, unk
   return body as Record<string, unknown>;
 }
 
+/** A field that is missing must not reach the Core as the text "undefined". */
+export function text(body: Record<string, unknown>, field: string): string {
+  const value = body[field];
+  if (typeof value !== "string" || !value.trim()) throw new HttpError(400, `${field} is required`);
+  return value;
+}
+
 export function json(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status;
   res.setHeader("content-type", "application/json");

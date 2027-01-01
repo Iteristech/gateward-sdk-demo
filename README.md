@@ -120,13 +120,13 @@ token muerto o un logout en otra pestaña aparecen igual.
 
 ## Estructura
 
-- `src/session.tsx` — el cliente `GatewardAuth` de la página, dónde guarda la sesión, y el `<GatewardProvider>` que la reparte.
+- `src/session.tsx` — el `<GatewardProvider>` de la página, con la configuración del cliente y dónde guarda la sesión.
 - `src/App.tsx` — UI + uso de `useAuth()` y del cliente (browser).
 - `src/Access.tsx` — tarjetas Access, Mailing list y Contact form.
 - `src/SecondFactor.tsx` — tarjeta Second factor.
 - `src/log.ts` — la tarjeta Activity y `run`, que envuelve cada llamada.
 - `src/api.ts` — cliente de las rutas `/api/*` del propio demo.
-- `server/plugin.ts` — plugin de Vite con `GatewardServer`: comprueba quién llama antes de usar la API key.
+- `server/plugin.ts` — plugin de Vite con `GatewardServer`, en `pnpm dev` y en `pnpm preview`: comprueba quién llama antes de usar la API key.
 - `server/routes.ts` — las rutas `/api/*` y quién puede pedir cada una.
 - `server/http.ts` — lectura del cuerpo, con tope de 64 KB.
 - `vite.config.ts` — separa env de browser (`VITE_*`) del de servidor (API key).
@@ -139,9 +139,12 @@ La API key puede actuar sobre cualquier persona de la app, así que el backend d
 copiar al integrar:
 
 - Toda ruta de `/api/*` pide `Authorization: Bearer <access_token>` y lo verifica. Sin sesión responde 401.
-- `verify`, `send-event` y `set-metadata` son para cualquier persona con sesión, y solo sobre su propia cuenta: el id sale del token, no de lo que mande el navegador.
+- `verify`, `verify-mfa`, `send-event` y `set-metadata` son para cualquier persona con sesión, y solo sobre su propia cuenta: el id sale del token, no de lo que mande el navegador.
 - Las demás (`members`, `set-role`, `invite`, `release-waitlist`, `waitlist`, `export-waitlist`, `broadcast`) piden el permiso `app:user_manage`, que lleva el token de un `app_admin`. A los demás les responde 403.
-- La app sale de la configuración del servidor, nunca de la petición.
+- La app sale de la configuración del servidor, nunca de la petición. Tampoco decide la petición si hace falta un segundo factor: lo dice la ruta
+  (`verify-mfa`), y sin él responde 403.
+- Un campo que falta es un 400 aquí mismo, y el navegador no lee por qué falló la API key: eso queda en la terminal del servidor.
+- `broadcast` lleva una clave que pone quien lo pide: con un doble clic o un reintento nadie recibe el correo dos veces.
 
 El navegador firma con `auth.createFetch({ origins: [location.origin] })` (`src/api.ts`), que además renueva el token cuando vence.
 
