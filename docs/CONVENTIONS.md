@@ -33,4 +33,7 @@ Reglas para escribir y revisar código de este demo. Cómo se corre y se entrega
 
 - Sin nombres de proyectos internos, hosts ni credenciales reales.
 - Los PRs de forks corren en `ubuntu-latest`; no se usa `pull_request_target` con checkout del PR.
+- El CI de cualquier colaborador externo espera aprobación, no solo el de quien llega por primera vez.
+- GitHub no deja fusionar a `main`, `stg` ni `prod` sin `Strongback CI (sbk-small)` en verde. Si cambia el nombre del job, hay que cambiarlo
+  también en la regla «CI en verde para fusionar». `audit` no está en ella porque solo corre al cambiar dependencias: se revisa a mano.
 - Las acciones de GitHub se fijan por SHA. Los workflows van sin caches, con `timeout-minutes` y `concurrency`.
