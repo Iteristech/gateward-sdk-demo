@@ -40,8 +40,8 @@ jobs:
         with:
           persist-credentials: false
           repository: Iteristech/gateward-sdk
-          # v0.14.0. By commit: the same code of this repo is always tested with the same SDK.
-          ref: 38538dd7ddd602a72bd513ce6d5a9eff31998f79
+          # v0.15.0. By commit: the same code of this repo is always tested with the same SDK.
+          ref: cec150679f9af5adbba3c283f6325ff43c81b3ed
           path: gateward-sdk
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
