@@ -9,8 +9,9 @@ App runnable que ejercita **las dos mitades** de `@gateward/sdk` contra un Core 
   `setMemberRole`, con refresh automático al cambiarte a ti mismo), cambio de email en
   dos pasos (`changeEmail` → `verifyEmailChange`), segundo factor (`enrollMfa`,
   `verifyMfa`, códigos de recuperación) y `deleteAccount`.
-- **Server-side** (`GatewardServer`, vía un plugin de Vite): `sendEvent` y `verifyToken`
-  con la **API key** — que **nunca llega al browser** (vive solo en Node).
+- **Server-side** (`GatewardServer`, vía un plugin de Vite): verifica el token de quien llama y, con la **API key**, emite eventos,
+  escribe metadata, maneja miembros y roles, invita, atiende la lista de espera y manda envíos masivos. La key **nunca llega al
+  browser** (vive solo en Node). Quién puede pedir cada ruta está en [Quién puede usar la API key](#quién-puede-usar-la-api-key).
 
 Es la referencia de integración canónica: replica el patrón real (browser hace auth de
 usuario; el backend, con la API key, emite eventos y verifica tokens).
@@ -18,10 +19,10 @@ usuario; el backend, con la API key, emite eventos y verifica tokens).
 > **Nota:** este demo consume el SDK por `file:../gateward-sdk`, o sea que
 > espera el repo [`gateward-sdk`](https://github.com/Iteristech/gateward-sdk)
 > clonado al lado. `@gateward/sdk` no está en npm: la distribución actual es el
-> tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases)
-> (última versión: v0.12.0, `gateward-sdk-0.12.0.tgz`). Este demo no usa el tarball:
+> tarball de cada [GitHub Release](https://github.com/Iteristech/gateward-sdk/releases).
+> Este demo no usa el tarball:
 > compila el checkout hermano, así que ponlo en el tag que quieras probar
-> (`git -C ../gateward-sdk checkout v0.12.0`). La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0; el código por correo, SDK 0.7.0 y Core 0.14.0.
+> (`git -C ../gateward-sdk checkout <tag>`). Con cuál se prueba en el CI lo dice `.github/workflows/strongback-ci.yml`. La tarjeta Second factor pide SDK y Core 0.3.0 o posteriores; **my apps**, SDK 0.5.0 y Core 0.11.0; el código por correo, SDK 0.7.0 y Core 0.14.0.
 
 ## Setup
 

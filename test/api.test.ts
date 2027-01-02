@@ -120,6 +120,18 @@ it.each([
   expect(used).toEqual([]);
 });
 
+it.each([1e20, 525_601, 0, -5, 1.5, "60", null])("/api/waitlist since %j minutes is refused here", async (sinceMinutes) => {
+  const res = await post("/api/waitlist", admin(), { sinceMinutes });
+  expect([res.status, await res.json()]).toEqual([400, { error: "sinceMinutes is a whole number from 1 to 525600" }]);
+  expect(used).toEqual([]);
+});
+
+it("asks for the waiting list since then, or for all of it", async () => {
+  expect((await post("/api/waitlist", admin(), { sinceMinutes: 60 })).status).toBe(200);
+  expect((await post("/api/waitlist", admin())).status).toBe(200);
+  expect(used.map((u) => u.route)).toEqual(Array(2).fill(`GET /v1/apps/${APP}/waitlist`));
+});
+
 it("sends a broadcast with the key that keeps it from going out twice", async () => {
   await post("/api/broadcast", admin(), { key: "k-1", list: "news", subject: "Hi", text: "Hello" });
   expect(used[0]!.body).toMatchObject({ idempotency_key: "k-1" });
