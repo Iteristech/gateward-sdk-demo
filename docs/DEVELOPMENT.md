@@ -12,7 +12,7 @@ Los pasos numerados (clonar, Core, compilar el SDK, `pnpm provision`, `pnpm dev`
 
 Con [RepoKit](https://github.com/dPeluChe/repokit) instalado, lint y tipos corren solos al hacer push y `repokit gate` corre todo (`.repokit.yml`).
 
-Ejecutado el 2027-01-01 en Node 22 con el SDK 0.14.0, el mismo commit que fija el CI: pasó.
+Ejecutado el 2027-01-02 en Node 22 con el SDK 0.15.0, el mismo commit que fija el CI: pasó.
 
 ## Verificación
 Recorrido el 2026-12-24 en Chromium, botón por botón, contra un Core 0.3.0 local que mandaba correo a un receptor de prueba, con el SDK 0.3.0 (Node 26.0.0, pnpm 10):

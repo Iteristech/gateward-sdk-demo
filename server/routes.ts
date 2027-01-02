@@ -81,7 +81,7 @@ export const routes: Record<string, Route> = {
   "/api/waitlist": {
     who: "admin",
     run: async ({ server, appId, body }) => {
-      const minutes = Number(body.sinceMinutes);
+      const minutes = minutesOf(body);
       const updatedSince = minutes ? new Date(Date.now() - minutes * 60_000) : undefined;
       const entries = await server.listWaitlist(appId, { updatedSince, limit: 20 });
       // The same row again, asked for by id: what a webhook handler does.
@@ -109,6 +109,15 @@ export const routes: Record<string, Route> = {
 function roleOf({ role }: Call["body"]): MembershipRole {
   if (role === "member" || role === "app_admin") return role;
   throw new HttpError(400, "role is member or app_admin");
+}
+
+const MAX_MINUTES = 365 * 24 * 60;
+
+function minutesOf({ sinceMinutes }: Call["body"]): number | undefined {
+  if (sinceMinutes === undefined) return undefined;
+  const whole = typeof sinceMinutes === "number" && Number.isInteger(sinceMinutes);
+  if (whole && sinceMinutes > 0 && sinceMinutes <= MAX_MINUTES) return sinceMinutes;
+  throw new HttpError(400, `sinceMinutes is a whole number from 1 to ${MAX_MINUTES}`);
 }
 
 function countOf({ count = 1 }: Call["body"]): number {
